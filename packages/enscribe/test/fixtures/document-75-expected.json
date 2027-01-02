@@ -1588,14 +1588,14 @@
                           "value": "A table with an id is numbered.",
                           "position": {
                             "start": {
-                              "line": 33,
-                              "column": 30,
-                              "offset": 921
+                              "line": 34,
+                              "column": 12,
+                              "offset": 924
                             },
                             "end": {
-                              "line": 33,
-                              "column": 61,
-                              "offset": 952
+                              "line": 34,
+                              "column": 43,
+                              "offset": 955
                             }
                           }
                         }
@@ -1690,14 +1690,14 @@
                           "value": "A table with no id is not numbered.",
                           "position": {
                             "start": {
-                              "line": 39,
-                              "column": 20,
-                              "offset": 1014
+                              "line": 41,
+                              "column": 12,
+                              "offset": 1019
                             },
                             "end": {
-                              "line": 39,
-                              "column": 55,
-                              "offset": 1049
+                              "line": 41,
+                              "column": 47,
+                              "offset": 1054
                             }
                           }
                         }
@@ -1804,14 +1804,14 @@
                           "value": "Theorems",
                           "position": {
                             "start": {
-                              "line": 45,
+                              "line": 47,
                               "column": 12,
-                              "offset": 1103
+                              "offset": 1107
                             },
                             "end": {
-                              "line": 45,
+                              "line": 47,
                               "column": 20,
-                              "offset": 1111
+                              "offset": 1115
                             }
                           }
                         }
@@ -1863,28 +1863,28 @@
                           "value": "A theorem with an id is numbered.",
                           "position": {
                             "start": {
-                              "line": 47,
+                              "line": 49,
                               "column": 22,
-                              "offset": 1135
+                              "offset": 1139
                             },
                             "end": {
-                              "line": 47,
+                              "line": 49,
                               "column": 55,
-                              "offset": 1168
+                              "offset": 1172
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 47,
+                          "line": 49,
                           "column": 22,
-                          "offset": 1135
+                          "offset": 1139
                         },
                         "end": {
-                          "line": 47,
+                          "line": 49,
                           "column": 55,
-                          "offset": 1168
+                          "offset": 1172
                         }
                       }
                     }
@@ -1920,28 +1920,28 @@
                           "value": "A theorem with no id is not numbered.",
                           "position": {
                             "start": {
-                              "line": 49,
+                              "line": 51,
                               "column": 12,
-                              "offset": 1182
+                              "offset": 1186
                             },
                             "end": {
-                              "line": 49,
+                              "line": 51,
                               "column": 49,
-                              "offset": 1219
+                              "offset": 1223
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 49,
+                          "line": 51,
                           "column": 12,
-                          "offset": 1182
+                          "offset": 1186
                         },
                         "end": {
-                          "line": 49,
+                          "line": 51,
                           "column": 49,
-                          "offset": 1219
+                          "offset": 1223
                         }
                       }
                     }
@@ -1974,14 +1974,14 @@
                           "value": "Boxes",
                           "position": {
                             "start": {
-                              "line": 51,
+                              "line": 53,
                               "column": 12,
-                              "offset": 1233
+                              "offset": 1237
                             },
                             "end": {
-                              "line": 51,
+                              "line": 53,
                               "column": 17,
-                              "offset": 1238
+                              "offset": 1242
                             }
                           }
                         }
@@ -2011,14 +2011,14 @@
                       "value": "A box with an id is numbered and a box without one is not, as for every counted kind (#836); ",
                       "position": {
                         "start": {
-                          "line": 53,
+                          "line": 55,
                           "column": 1,
-                          "offset": 1241
+                          "offset": 1245
                         },
                         "end": {
-                          "line": 53,
+                          "line": 55,
                           "column": 94,
-                          "offset": 1334
+                          "offset": 1338
                         }
                       }
                     },
@@ -2038,28 +2038,28 @@
                       "value": " says the same.",
                       "position": {
                         "start": {
-                          "line": 53,
+                          "line": 55,
                           "column": 103,
-                          "offset": 1343
+                          "offset": 1347
                         },
                         "end": {
-                          "line": 53,
+                          "line": 55,
                           "column": 118,
-                          "offset": 1358
+                          "offset": 1362
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 53,
+                      "line": 55,
                       "column": 1,
-                      "offset": 1241
+                      "offset": 1245
                     },
                     "end": {
-                      "line": 53,
+                      "line": 55,
                       "column": 118,
-                      "offset": 1358
+                      "offset": 1362
                     }
                   }
                 },
@@ -2087,14 +2087,14 @@
                           "value": "A labelled box",
                           "position": {
                             "start": {
-                              "line": 55,
-                              "column": 24,
-                              "offset": 1383
+                              "line": 57,
+                              "column": 28,
+                              "offset": 1391
                             },
                             "end": {
-                              "line": 55,
-                              "column": 38,
-                              "offset": 1397
+                              "line": 57,
+                              "column": 42,
+                              "offset": 1405
                             }
                           }
                         }
@@ -2110,28 +2110,28 @@
                           "value": "This box has an id.",
                           "position": {
                             "start": {
-                              "line": 55,
-                              "column": 42,
-                              "offset": 1401
+                              "line": 57,
+                              "column": 44,
+                              "offset": 1407
                             },
                             "end": {
-                              "line": 55,
-                              "column": 61,
-                              "offset": 1420
+                              "line": 57,
+                              "column": 63,
+                              "offset": 1426
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 55,
-                          "column": 42,
-                          "offset": 1401
+                          "line": 57,
+                          "column": 44,
+                          "offset": 1407
                         },
                         "end": {
-                          "line": 55,
-                          "column": 61,
-                          "offset": 1420
+                          "line": 57,
+                          "column": 63,
+                          "offset": 1426
                         }
                       }
                     },
@@ -2186,14 +2186,14 @@
                           "value": "An unlabelled box",
                           "position": {
                             "start": {
-                              "line": 57,
-                              "column": 15,
-                              "offset": 1437
+                              "line": 59,
+                              "column": 19,
+                              "offset": 1447
                             },
                             "end": {
-                              "line": 57,
-                              "column": 32,
-                              "offset": 1454
+                              "line": 59,
+                              "column": 36,
+                              "offset": 1464
                             }
                           }
                         }
@@ -2209,28 +2209,28 @@
                           "value": "This box has no id.",
                           "position": {
                             "start": {
-                              "line": 57,
-                              "column": 36,
-                              "offset": 1458
+                              "line": 59,
+                              "column": 38,
+                              "offset": 1466
                             },
                             "end": {
-                              "line": 57,
-                              "column": 55,
-                              "offset": 1477
+                              "line": 59,
+                              "column": 57,
+                              "offset": 1485
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 57,
-                          "column": 36,
-                          "offset": 1458
+                          "line": 59,
+                          "column": 38,
+                          "offset": 1466
                         },
                         "end": {
-                          "line": 57,
-                          "column": 55,
-                          "offset": 1477
+                          "line": 59,
+                          "column": 57,
+                          "offset": 1485
                         }
                       }
                     }
@@ -2263,14 +2263,14 @@
                           "value": "References",
                           "position": {
                             "start": {
-                              "line": 59,
+                              "line": 61,
                               "column": 12,
-                              "offset": 1491
+                              "offset": 1499
                             },
                             "end": {
-                              "line": 59,
+                              "line": 61,
                               "column": 22,
-                              "offset": 1501
+                              "offset": 1509
                             }
                           }
                         }
@@ -2300,14 +2300,14 @@
                       "value": "The energy equation is ",
                       "position": {
                         "start": {
-                          "line": 61,
+                          "line": 63,
                           "column": 1,
-                          "offset": 1504
+                          "offset": 1512
                         },
                         "end": {
-                          "line": 61,
+                          "line": 63,
                           "column": 24,
-                          "offset": 1527
+                          "offset": 1535
                         }
                       }
                     },
@@ -2332,14 +2332,14 @@
                       "value": ". The chart is ",
                       "position": {
                         "start": {
-                          "line": 61,
+                          "line": 63,
                           "column": 42,
-                          "offset": 1545
+                          "offset": 1553
                         },
                         "end": {
-                          "line": 61,
+                          "line": 63,
                           "column": 57,
-                          "offset": 1560
+                          "offset": 1568
                         }
                       }
                     },
@@ -2364,14 +2364,14 @@
                       "value": ", and the unnumbered sketch is ",
                       "position": {
                         "start": {
-                          "line": 61,
+                          "line": 63,
                           "column": 74,
-                          "offset": 1577
+                          "offset": 1585
                         },
                         "end": {
-                          "line": 61,
+                          "line": 63,
                           "column": 105,
-                          "offset": 1608
+                          "offset": 1616
                         }
                       }
                     },
@@ -2398,14 +2398,14 @@
                       "value": ". The data are in ",
                       "position": {
                         "start": {
-                          "line": 61,
+                          "line": 63,
                           "column": 123,
-                          "offset": 1626
+                          "offset": 1634
                         },
                         "end": {
-                          "line": 61,
+                          "line": 63,
                           "column": 141,
-                          "offset": 1644
+                          "offset": 1652
                         }
                       }
                     },
@@ -2430,14 +2430,14 @@
                       "value": ". The main result is ",
                       "position": {
                         "start": {
-                          "line": 61,
+                          "line": 63,
                           "column": 157,
-                          "offset": 1660
+                          "offset": 1668
                         },
                         "end": {
-                          "line": 61,
+                          "line": 63,
                           "column": 178,
-                          "offset": 1681
+                          "offset": 1689
                         }
                       }
                     },
@@ -2462,14 +2462,14 @@
                       "value": ", and the key point is in ",
                       "position": {
                         "start": {
-                          "line": 61,
+                          "line": 63,
                           "column": 194,
-                          "offset": 1697
+                          "offset": 1705
                         },
                         "end": {
-                          "line": 61,
+                          "line": 63,
                           "column": 220,
-                          "offset": 1723
+                          "offset": 1731
                         }
                       }
                     },
@@ -2494,28 +2494,28 @@
                       "value": ".",
                       "position": {
                         "start": {
-                          "line": 61,
+                          "line": 63,
                           "column": 235,
-                          "offset": 1738
+                          "offset": 1746
                         },
                         "end": {
-                          "line": 61,
+                          "line": 63,
                           "column": 236,
-                          "offset": 1739
+                          "offset": 1747
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 61,
+                      "line": 63,
                       "column": 1,
-                      "offset": 1504
+                      "offset": 1512
                     },
                     "end": {
-                      "line": 61,
+                      "line": 63,
                       "column": 236,
-                      "offset": 1739
+                      "offset": 1747
                     }
                   }
                 }
@@ -2536,9 +2536,9 @@
       "offset": 0
     },
     "end": {
-      "line": 62,
+      "line": 64,
       "column": 1,
-      "offset": 1740
+      "offset": 1748
     }
   }
 }

@@ -3,6 +3,9 @@ semantic_role: bib-entry
 category: citations-and-references
 source_position: named
 semantic_family: quotation-and-sourcing
+carries: []
+body: none
+shown: in-place
 authoring: generated
 html_output:
   element: bib-entry

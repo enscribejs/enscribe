@@ -5,6 +5,10 @@ html_words: data
 category: storage-hosts
 source_position: top
 semantic_family: stores
+carries: []
+body: text
+from: [written]
+shown: not-shown
 html_output:
   element: data
   is_html_native: false

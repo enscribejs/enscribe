@@ -4,6 +4,11 @@ html_name: emd-remark
 category: theorem-family
 id_prefix: rem
 semantic_family: formal-statements
+carries: [title, label]
+body: text
+from: [written]
+shown: in-place
+series: remark
 html_output:
   element: remark
   is_html_native: false
@@ -26,6 +31,7 @@ enscribe_attributes:
         never a person's name. A `<title>` written inside is not its name: it is
         flagged, on the page and in the run; so is a second name (`name=` and a
         `<name>` child): the first is its name.
+        It is retired (Ariel, 1 January 2027, 09:47: "I'm going with losing the quoted forms"; retired_spellings, below): read as the <name> tag with a run warning until 0.7.0.
   booleans:
     numbered:
       summary: "Whether this remark is numbered; with no flag, it is numbered when it has a label."
@@ -47,6 +53,10 @@ jats_counterpart:
     content-type: remark
   notes: |
     JATS <statement content-type="remark">.
+retired_spellings:
+  - written: name=
+    now: '<name>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <remark | The converse does not hold in general.>

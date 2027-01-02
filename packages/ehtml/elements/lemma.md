@@ -4,6 +4,11 @@ html_name: emd-lemma
 category: theorem-family
 id_prefix: lem
 semantic_family: formal-statements
+carries: [title, label]
+body: text
+from: [written]
+shown: in-place
+series: lemma
 html_output:
   element: lemma
   is_html_native: false
@@ -26,6 +31,7 @@ enscribe_attributes:
         never a person's name. A `<title>` written inside is not its name: it is
         flagged, on the page and in the run; so is a second name (`name=` and a
         `<name>` child): the first is its name.
+        It is retired (Ariel, 1 January 2027, 09:47: "I'm going with losing the quoted forms"; retired_spellings, below): read as the <name> tag with a run warning until 0.7.0.
   booleans:
     numbered:
       summary: "Whether this lemma is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label."
@@ -52,12 +58,17 @@ jats_counterpart:
   notes: |
     JATS <statement content-type="lemma">. The Phase-2 handler
     constructs <label> and (when `name` is set) <title> at export.
+retired_spellings:
+  - written: name=
+    now: '<name>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <lemma #lem:max | Every continuous function on a compact set attains its maximum.>
     ehtml: '<lemma id="lem:max"><lemma-label>Lemma 1.</lemma-label><p>Every continuous function on a compact set attains its maximum.</p></lemma>'
   - source: |
-      <lemma name="Zorn" #lem:zorn>
+      <lemma #lem:zorn>
+      <name | Zorn>
       Every non-empty partially-ordered set in which every chain has
       an upper bound contains a maximal element.
       </lemma>

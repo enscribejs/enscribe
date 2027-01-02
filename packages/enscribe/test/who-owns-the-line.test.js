@@ -88,8 +88,6 @@ const ALL_BUT = (...rows) => ROWS.map((r) => r.key).filter((k) => !rows.includes
 // in the states that hold nothing.
 const KEPT_BY_MARKDOWN = ['indent', 'linkdef', 'dollars'];
 export const KNOWN_WRONG = {
-  'set-in': { issue: 1152, rows: ALL_BUT(...KEPT_BY_MARKDOWN, 'blank') }, // the quotation row is #1144 too
-  'set-block': { issue: 1152, rows: ['blank'] },
   'long-in': { issue: 1152, rows: ALL_BUT(...KEPT_BY_MARKDOWN) },
   'typed-set': { issue: 1152, rows: ALL_BUT('blank') }, // the quotation row is #1144 too
   'typed-text': { issue: 1152, rows: ALL_BUT() },

@@ -583,7 +583,10 @@ export function run() {
     assert.deepEqual(tagged.node._parsedCells.flags, bare.node._parsedCells.flags, 'the tagged spelling carries the same flags');
     assert.equal(bare.node._parsedCells.rows[1].length, 3, 'the row keeps every cell (nothing is dropped)');
     for (const { messages } of [bare, tagged]) {
-      assert.deepEqual(messages.map((m) => m.ruleId), ['table:row-cell-count', 'table:row-cell-count'], 'one warning per flagged row');
+      // The cell `<b ` ends in the tag's settings: an opener left open, shown as typed, whose own warning is said where
+      // its cell is read, in this step for the bare spelling and when the cell is drawn for `<table md>`, once in either
+      // run (#1152; reply 106 to session 41; table-cell-pipe.test.js). The table's own warnings: one per flagged row.
+      assert.deepEqual(messages.filter((m) => m.ruleId.startsWith('table:')).map((m) => m.ruleId), ['table:row-cell-count', 'table:row-cell-count'], 'one warning per flagged row');
     }
     const clean = through('| A | B |\n|---|---|\n| 1 | 2 |');
     assert.ok(!('flags' in clean.node._parsedCells), 'a table whose rows fit carries no flags key');
@@ -600,9 +603,9 @@ export function run() {
     assert.deepEqual(node._parsedCells.rows, [[{ text: '1' }, { text: '2' }]], 'the table is read');
     assert.ok(!('flags' in node._parsedCells), 'no flag row: the words are not lost, so the table says nothing of them');
     assert.equal(node._wordsNotRead, 'A paragraph *beside* the rows.', 'the words beside the rows, as typed');
-    assert.deepEqual(messages.map((m) => [m.ruleId, m.reason]), [['table:words-not-read',
-      'words — not read inside <table>; shown as typed. A <table md> holds one Markdown table, and a caption comes first.']], 'one warning, the one sentence');
-    console.log('PASS: normalize-to-canonical: words beside a <table md>\'s rows are kept as typed and said (table:words-not-read)');
+    assert.deepEqual(messages.map((m) => [m.ruleId, m.reason]), [['table:text-not-read',
+      'text — not read inside <table>; shown as typed. A <table md> holds one Markdown table, and a caption comes first.']], 'one warning, the one sentence');
+    console.log('PASS: normalize-to-canonical: words beside a <table md>\'s rows are kept as typed and said (table:text-not-read)');
   }
 
   // --- -headers on a tagged Markdown table: the first row is a body row (read where the cells are) ---

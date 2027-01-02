@@ -88,13 +88,17 @@ It is declared on every element of the `inline-formatting` category, and on
 input, read through the interpreter: a tag that sits in a line of text never changes
 whether a line is a paragraph (`notes/specs/shorthand-syntax.md`, §"A tag that
 sits in a line of text"), and the serializer writes content holding such a tag
-as pipe content. Two more values say where an element that is not content may stand: `top`, only at the top of a
-file or in a tag that names it (`<meta>`, `<config>`, `<data>`, `<abstract>`, `<nav>`, the documents and their
-regions), and `named`, only in a tag that names it (a `<caption>`, a `<dt>`, an `<affiliation>`, a `<library>`, every
-title the gate builds). An element without the field stands as a block, or as a section on the outline ladder.
+as pipe content. Three more values say where an element that is not content may stand: `top`, only at the top of a
+file or in a tag that names it (`<meta>`, `<config>`, `<data>`, `<abstract>`, `<nav>`); `named`, only in a tag that
+names it (a `<caption>`, a `<dt>`, an `<affiliation>`, a `<library>`, a `<title>`, every title the gate builds); and
+`none`, in no place, since Enscribe makes it (the documents and their regions: `<article>`, `<book>`,
+`<article-body>`, …). Beside `none`, `written_as` gives what the author writes instead (`<meta article>`). And
+`counts_as` names the element another counts as where it is allowed once (`occurs`): a `<book-part-title>` counts as a
+`<title>`. An element without the field stands as a block, or as a section on the outline ladder.
 `notes/specs/shape-tokens.md` defines it beside the `contains` tokens, which record what an element *holds*, and the
 elements a holder names, which are those an author writes in it. `test/data.test.js` holds every `inline-formatting`
-element to declaring `inline`, the field to its three values, and every element placed `named` to a holder that names it.
+element to declaring `inline`, the field to its four values, `none` and `written_as` to their entries, `counts_as` to
+`<book-part-title>`, and every element placed `named` to a holder that names it.
 
 ### Tags a tag may never hold (`content.excludes`)
 
@@ -134,6 +138,30 @@ counter with another kind share its prefix (`svg`, a diagram and a frame are fig
 `packages/enscribe/src/core/xref-prefixes.js`); the engine's tests hold every value of
 this field to a key of that dictionary, every key to some element's field, and every
 element the engine numbers to having the field.
+
+### What a tag carries, what its body is, where its body comes from (`carries`, `body`, `reader`, `from`, `shown`, `series`)
+
+Every entry answers three questions, and two more where they apply (design-traits-1.md, accepted in reply 39-138;
+Ariel, 1 January 2027: "We are basically working out a better ontology of document elements"). The answers are
+defined once, in `packages/ehtml/traits.md`: the content tags each brings, the readers and their formats, and the
+table of numbered series. The build checks every entry's answers against that file.
+
+- `carries`: any of `title`, `caption`, `label`. A tag that carries all three is an **exhibit**. A statement's title is
+  its name, a section's is its own text, a glossary entry's is its term. `label` means that a reference can name the
+  tag by its id.
+- `body`: `text` (ordinary Enscribe writing, part of the page), `embedded` (a named format, handed whole to that
+  format's reader, Enscribe itself for a minipage), or `none` (nothing the author writes: a setting's tag, a list
+  Enscribe fills, a reference Enscribe words).
+- `reader`: for an embedded body, which reader reads it (`traits.md`, `readers`).
+- `from`: where the body comes from: `written` in the tag, a `file`, the `data` block. `computed` is held for later:
+  no entry takes it, and nothing reads it.
+- `shown`: `in-place`, `moved` (a note, the license, a menu's tags), or `not-shown` (a store, the settings).
+- `series`: for a tag that a number counts, its series in `traits.md`: the word its label shows, the word a reference
+  shows, its counter, its document setting and its id prefix.
+
+These fields state what the code does today. No code reads them yet: a test in the `enscribe` suite
+(`test/tag-fields.test.js`) holds each list of tag names the code types by hand to what the fields say, and names
+every difference.
 
 ### The name an author writes in HTML (the `html_name` field)
 

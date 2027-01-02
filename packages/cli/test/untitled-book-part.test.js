@@ -387,8 +387,9 @@ export function run_tests() {
         ['<chapter #ch:a | >', ''],
         ['<chapter #ch:a></chapter>', ''],
         ['<chapter #ch:a title="" />', ''],
-        ['<chapter #ch:a />\n\n<book-part-title />', ''],
-        ['<chapter #ch:a />\n\n<title />', ''],
+        // A <title> or a <book-part-title> written after the chapter's tag, outside a <meta>, is no spelling of its title
+        // (reply 42-107, question 3; design-typed-in-the-reader-1): the reader shows it as typed and says so
+        // (packages/enscribe/test/typed-in-the-reader.test.js). The title's one place there is the chapter's own <meta>.
         ['<chapter #ch:a />\n\n<meta>\n<title></title>\n</meta>', ''],
         ['<chapter #ch:a | &nbsp;>', ' '],
         ['<chapter #ch:a |  >', ' '],
@@ -491,6 +492,9 @@ export function run_tests() {
         // back): the chapter with neither and the glossary (a numbered part, and this article's numbered section, show
         // their number).
         if (c.named) assert.ok(b.toc.includes('>thefile<'), `${name}: the contents list names it by its file`);
+        // And the one written in the main file, in a book built as one file, is "Untitled" there (title.md, "Names where
+        // they are needed"; reply 42-115: the one place where having a file shows, on purpose).
+        if (c.named) assert.ok(a.toc.includes('>Untitled<'), `${name}: written in the main file, the contents list names it "Untitled"`);
         for (const key of ['document', 'toc', 'jats', 'said']) {
           assert.ok(!b[key].includes('Title Missing'), `${name}: nothing prints "Title Missing" (${key})`);
           assert.equal(unnamed(b[key]), a[key], `${name}: the ${key} surface of the part kept in its own file is the one written in the main file, named by its file`);

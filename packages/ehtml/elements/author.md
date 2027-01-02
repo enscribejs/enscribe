@@ -4,6 +4,10 @@ html_name: emd-author
 category: structured-data-containers
 source_position: named
 semantic_family: declarations-and-metadata
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: author
   is_html_native: false

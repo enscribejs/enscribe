@@ -42,6 +42,8 @@ minipage take their caption the same way (ruled 2026-12-22, #676).>
 | `+numbered` / `-numbered` | flag |  | Whether this diagram is numbered among the figures; with no flag, the document's `number-figures` setting decides, then whether it has a label. |
 </table>
 
+Enscribe reads the old spelling <`caption=`> as <`<caption>`>, with a run warning, until 0.7.0, which no longer reads it.
+
 Produced by: canonical <`<diagram>`>.
 
 In HTML: <`<emd-diagram>`>. Its flags and settings are attributes of the same names. A flag that is off has the value false: <`numbered="false"`>. Its caption and title are child tags, <`<emd-caption>`> and <`<emd-title>`>. The shorthand's bare word is the attribute <`engine`>.
@@ -132,6 +134,8 @@ source.>
 | `+border` / `-border` | flag | default off | Whether the figure is drawn with an outline, which the theme's stylesheet draws. |
 </table>
 
+Enscribe reads the old spelling <`caption=`> as <`<caption>`>, with a run warning, until 0.7.0, which no longer reads it.
+
 Produced by: canonical <`<fig>`>.
 
 In HTML: <`<emd-fig>`>. Its flags and settings are attributes of the same names. A flag that is off has the value false: <`numbered="false"`>. Its caption and title are child tags, <`<emd-caption>`> and <`<emd-title>`>.
@@ -221,16 +225,16 @@ figure's body and the line its caption, give the caption apart
 (<`caption=`> or a \<caption\> child).>
 
 <code #code:eh-fig-6 language=enscribe>
-<fig #fig:herd src=elephant.jpg caption="An adult African elephant." | Photographed in Tanzania in the dry season.>
+<fig #fig:herd src=elephant.jpg | <caption | An adult African elephant.> Photographed in Tanzania in the dry season.>
 </code>
 
 <minipage #mp:eh-fig-6 -numbered>
-<fig #fig:herd src=elephant.jpg caption="An adult African elephant." | Photographed in Tanzania in the dry season.>
+<fig #fig:herd src=elephant.jpg | <caption | An adult African elephant.> Photographed in Tanzania in the dry season.>
 </minipage>
 
-<i | A caption given apart (<`caption=`>, or a \<caption\> child): the pipe
-content is the figure's body, placed after the \<img\> and before the
-figcaption (#653). With no caption given apart, the same words would
+<i | A caption given apart, a \<caption\> that opens the figure's text:
+the rest of the text is the figure's body, placed after the \<img\>
+and before the figcaption (#653). With no caption given apart, the same text would
 be the caption.>
 
 <# #eh-frame | <`<frame>`> #>
@@ -248,6 +252,8 @@ be the caption.>
 | `+numbered` / `-numbered` | flag |  | Whether this frame is numbered among the figures; with no flag, the document's `number-figures` setting decides, then whether it has a label. |
 | `+border` / `-border` | flag | default on | Whether the frame is drawn with an outline; `-border` takes it away, and `border=` with a name, such as `dashed`, picks its look. |
 </table>
+
+Enscribe reads the old spelling <`caption=`> as <`<caption>`>, with a run warning, until 0.7.0, which no longer reads it.
 
 Produced by: canonical <`<frame>`>.
 
@@ -283,7 +289,8 @@ Make sure to read this carefully.
 <i | With a title rendered at the top.>
 
 <``` #code:eh-frame-3 enscribe |
-<frame #fig:method-box caption="Workflow steps" |
+<frame #fig:method-box |
+<caption | Workflow steps>
 1. Collect data.
 2. Clean.
 3. Model.
@@ -291,7 +298,8 @@ Make sure to read this carefully.
 ```>
 
 <minipage #mp:eh-frame-3 -numbered>
-<frame #fig:method-box caption="Workflow steps" |
+<frame #fig:method-box |
+<caption | Workflow steps>
 1. Collect data.
 2. Clean.
 3. Model.
@@ -316,6 +324,8 @@ Make sure to read this carefully.
 | `+border` / `-border` | flag | default on | Whether the minipage is drawn with an outline; `-border` takes it away, and `border=` with a name, such as `dashed`, picks its look. |
 </table>
 
+Enscribe reads the old spelling <`caption=`> as <`<caption>`>, with a run warning, until 0.7.0, which no longer reads it.
+
 Produced by: canonical <`<minipage>`>.
 
 In HTML: <`<emd-minipage>`>. Its flags are attributes of the same names. A flag that is off has the value false: <`numbered="false"`>. Its title and caption are child tags, <`<emd-title>`> and <`<emd-caption>`>.
@@ -337,7 +347,8 @@ for \<minipage\>, so the class appears automatically. The body renders as
 sealed eHTML.>
 
 <``` #code:eh-minipage-2 enscribe |
-<minipage #mp:compare caption="Side-by-side comparison" |
+<minipage #mp:compare |
+<caption | Side-by-side comparison>
 A figure here counts privately.
 
 <fig #fig:left src="left.png" | Left panel.>
@@ -346,7 +357,8 @@ A figure here counts privately.
 ```>
 
 <minipage #mp:eh-minipage-2 -numbered>
-<minipage #mp:compare caption="Side-by-side comparison" |
+<minipage #mp:compare |
+<caption | Side-by-side comparison>
 A figure here counts privately.
 
 <fig #fig:left src="left.png" | Left panel.>
@@ -419,6 +431,8 @@ down is a tag of the box's document.>
 | `+border` / `-border` | flag | default off | Whether the drawing is shown with a border. |
 </table>
 
+Enscribe reads the old spelling <`caption=`> as <`<caption>`>, with a run warning, until 0.7.0, which no longer reads it.
+
 Produced by: canonical <`<svg>`>.
 
 In HTML: <`<emd-svg>`>. Its flags and settings are attributes of the same names. A flag that is off has the value false: <`numbered="false"`>. Its caption and title are child tags, <`<emd-caption>`> and <`<emd-title>`>.
@@ -442,13 +456,15 @@ framed, a purely inline graphic. The source is opaque pipe content; the
 attributes pass through to the rendered \<svg\> element.>
 
 <``` #code:eh-svg-2 enscribe |
-<svg #fig:diagram viewBox="0 0 100 100" caption="A simple circle" |
+<svg #fig:diagram viewBox="0 0 100 100" |
+<caption | A simple circle>
   <circle cx="50" cy="50" r="40" />
 >
 ```>
 
 <minipage #mp:eh-svg-2 -numbered>
-<svg #fig:diagram viewBox="0 0 100 100" caption="A simple circle" |
+<svg #fig:diagram viewBox="0 0 100 100" |
+<caption | A simple circle>
   <circle cx="50" cy="50" r="40" />
 >
 </minipage>
@@ -474,8 +490,8 @@ to "Figure N".>
 </minipage>
 
 <i | The caption written first in the body, the SVG after it (ruled
-2026-12-22, #676): the same drawing as <`caption="A circle drawn in
-SVG"`>. Only the first thing in the body is the caption; a \<caption\>
+2026-12-22, #676), as every exhibit's text may open with its
+caption. Only the first thing in the body is the caption; a \<caption\>
 further down is a part of the SVG, kept as written.>
 
 <# #eh-table | <`<table>`> #>
@@ -497,6 +513,8 @@ further down is a part of the SVG, kept as written.>
 | `+numbered` / `-numbered` | flag |  | Whether this table is numbered; with no flag, the document's `number-tables` setting decides, then whether it has a label. |
 | `+parse-text` / `-parse-text` | flag | default off | Whether every cell of a table of data, the header row's too, is read as Enscribe's text instead of shown as written. |
 </table>
+
+Enscribe reads the old spelling <`caption=`> as <`<caption>`>, with a run warning, until 0.7.0, which no longer reads it.
 
 Produced by: canonical <`<table>`>; markdown rows between bars, with a line of dashes under the first.
 
@@ -524,7 +542,8 @@ Every cell reads inline markup, and a header cell is a cell like any
 other: a column heading can hold emphasis, code or math.>
 
 <``` #code:eh-table-2 enscribe |
-<table #prices md caption="Prices">
+<table #prices md>
+<caption | Prices>
 | Name | Price |
 |------|-------|
 | foo  | *1*   |
@@ -533,7 +552,8 @@ other: a column heading can hold emphasis, code or math.>
 ```>
 
 <minipage #mp:eh-table-2 -numbered>
-<table #prices md caption="Prices">
+<table #prices md>
+<caption | Prices>
 | Name | Price |
 |------|-------|
 | foo  | *1*   |
@@ -612,7 +632,8 @@ or attributes is needed. Its body is content, so the \<caption\> that
 opens it is its caption, read as content (#515).>
 
 <``` #code:eh-table-6 enscribe |
-<table md #tab:cost caption="Cost in $\alpha$ *units*">
+<table md #tab:cost>
+<caption | Cost in $\alpha$ *units*>
 | Item | Cost |
 |------|------|
 | Tea  | 3    |
@@ -620,14 +641,14 @@ opens it is its caption, read as content (#515).>
 ```>
 
 <minipage #mp:eh-table-6 -numbered>
-<table md #tab:cost caption="Cost in $\alpha$ *units*">
+<table md #tab:cost>
+<caption | Cost in $\alpha$ *units*>
 | Item | Cost |
 |------|------|
 | Tea  | 3    |
 </table>
 </minipage>
 
-<i | A caption holds what text holds (#515): <`caption=`> is read as the
-same words in the text are, so its mathematics is set and its
-emphasis kept. The same words in a \<caption\> written first in the
-body give the same caption.>
+<i | A caption holds what text holds (#515): a \<caption\> written first
+in the body is read as the rest of the text is, so its mathematics
+is set and its emphasis kept.>

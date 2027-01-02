@@ -4,6 +4,10 @@ html_name: emd-item
 category: navigation
 source_position: named
 semantic_family: structural-scaffolding
+carries: []
+body: text
+from: [written, file]
+shown: moved
 html_output:
   element: item
   is_html_native: false

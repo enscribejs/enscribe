@@ -13,8 +13,8 @@
 //                  <subtitle> inside <meta> becomes <article-subtitle>.
 //   Both elements stay inside <meta> after promotion.
 //
-// No <article> from the author: every one written is shown as typed (title-block.js; reply 42-106), so the structuring
-//   makes the one <article> of an article from its <meta>.
+// No <article> from the author: no place reads one (source_position: none), so the reader shows every one written as
+//   typed, and the structuring makes the one <article> of an article from its <meta>.
 //
 // Region classification for slice 1:
 //   front  → <meta> (if present)
@@ -27,7 +27,6 @@
 // are suppressed entirely. This matches the plugin-pipeline.md contract.
 
 import { makeTag } from '../../core/tag.js';
-import { isShownAsTyped } from '../../core/as-typed.js';
 import { isEnscribeTag, findTag } from '../lib/ast-helpers.js';
 import { ENSCRIBE_DOC_TYPE } from '../../core/file-data-keys.js';
 // #100: an article `<appendix>` lowers (at the gate) to the same
@@ -138,6 +137,12 @@ function promoteTitles(metaNode) {
 /**
  * @returns {(tree: import('mdast').Root) => void}
  */
+/** What the run says of a part other than an appendix in an article, at the tag (interpreter.md, "A part other than an
+ *  appendix in an article"). */
+export const PART_IN_AN_ARTICLE_RULE = 'article-structuring:book-part-in-article';
+const PART_IN_AN_ARTICLE = 'book-part — an article holds a part of a book only as an appendix, so this part is not placed: it '
+  + 'stands where it is written. Write <meta book> if the document is a book.';
+
 export function enscribeArticleStructuring() {
   return (tree, file) => {
     const children = tree.children ?? [];
@@ -160,16 +165,15 @@ export function enscribeArticleStructuring() {
     // content this plugin must structure (into <article-back>), not a sign that
     // book-structuring ran. In a book every root wrapper is book-structuring's
     // (#618; interpreter.md §3.3, "An appendix at the root"): the document's class,
-    // resolved once upstream (enscribeDocTypeResolve → file.data), says which. (Any
-    // other root <book-part> in an article still stops this plugin: a question in
-    // the hand-over of part-file-says-no-kind.)
+    // resolved once upstream (enscribeDocTypeResolve → file.data), says which. Any
+    // other root <book-part> in an article is shown as typed below, and the article is
+    // made as any article (reply 112 to session 42).
     const docType = file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article';
     const bookDocument = docType === 'book';
-    // A <book> at the root is the one book-structuring made: every one an author wrote is shown as typed before it
-    // runs (title-block.js).
+    // A <book> at the root is the one book-structuring made: one an author writes is words, which no place reads
+    // (source_position: none).
     const bookRoot =
-      children.some((c) => isEnscribeTag(c, 'book') && !isShownAsTyped(c)) ||
-      children.some((c) => isBookPartTag(c) && (bookDocument || bookPartType(c) !== 'appendix'));
+      children.some((c) => isEnscribeTag(c, 'book')) || (bookDocument && children.some((c) => isBookPartTag(c)));
     if (bookRoot) {
       return; // already structured by enscribeBookStructuring
     }
@@ -197,6 +201,12 @@ export function enscribeArticleStructuring() {
     // Promote <title> / <subtitle> inside <meta> to article-scoped names.
     if (metaNode) {
       promoteTitles(metaNode);
+    }
+
+    // An article holds an appendix part and no other (interpreter.md, "A part other than an appendix in an article"): a
+    // <book-part> of another kind at its root stands where it is written, in the article's body, and the run says so.
+    for (const node of children) {
+      if (isBookPartTag(node) && bookPartType(node) !== 'appendix') file?.message?.(PART_IN_AN_ARTICLE, node, PART_IN_AN_ARTICLE_RULE);
     }
 
     // #578: a settings block is in no region — taken out before the partition (so it is never back

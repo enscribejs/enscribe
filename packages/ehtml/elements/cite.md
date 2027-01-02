@@ -5,6 +5,9 @@ html_words: arguments
 category: citations-and-references
 source_position: inline
 semantic_family: quotation-and-sourcing
+carries: []
+body: none
+shown: in-place
 requires-context: bibliography
 html_output:
   element: cite

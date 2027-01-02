@@ -360,7 +360,8 @@ export async function run() {
     {
       const source = '<fig #fig:a src=a.png caption="Cost, see <xref @tab:nope>." />\n\nText.\n';
       const { messages } = render(source);
-      const message = messages.find((m) => /tab:nope/.test(String(m.reason)));
+      // The run also says that caption= is a retired spelling (reply 40-128), in words that quote it: not that message.
+      const message = messages.find((m) => /tab:nope/.test(String(m.reason)) && m.ruleId !== 'retired-spelling');
       assert.equal(message?.place && where({ position: message.place }), span(source, '<xref @tab:nope>'), 'the message about it names its line and column');
     }
     console.log('PASS: content-places — what is read from a setting that is content stands where the file has it, and a message about it names its line');

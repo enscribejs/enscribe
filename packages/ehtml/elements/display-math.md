@@ -7,6 +7,12 @@ source_position: inline
 shows_as: block
 id_prefix: eqn
 semantic_family: notation
+carries: [label]
+body: embedded
+reader: tex
+from: [written]
+shown: in-place
+series: equation
 html_output:
   element: display-math
   is_html_native: false

@@ -81,9 +81,10 @@ export function run_tests() {
     assert.ok(!/<lost|\?\?import/.test(emd), `no marker:\n${emd}`);
     assert.match(emd, /Words <b \| bold> here, and +more\./);
     assert.match(emd, /<blockquote[^]*Quoted words\./);
-    assert.match(emd, /<table #tab:stops[^>]*caption="Stops by night\."[^>]*>\nNight,n\n1,12\n<\/table>/);
-    assert.match(emd, /<table #tab:raw[^>]*caption=Raw\./);
-    assert.match(emd, /<table #tab:md[^>]*caption=Markdown\./);
+    // A caption is written first in the table's body (caption= is retired, reply 40-128), the rows on the lines after it.
+    assert.match(emd, /<table #tab:stops[^>]*>\n<caption \| Stops by night\.>\nNight,n\n1,12\n<\/table>/);
+    assert.match(emd, /<table #tab:raw[^>]*>\n<caption \| Raw\.>\n/);
+    assert.match(emd, /<table #tab:md[^>]*>\n<caption \| Markdown\.>\n/);
     assert.deepEqual(reached(emd), [], `every reference reaches its target:\n${emd}`);
     assert.equal(xrefsOf(emd).length, 5);
     assert.match(emd, /<book-part #notes type=appendix \| Notes>\n\nAppendix words\./);
@@ -152,7 +153,7 @@ export function run_tests() {
       'paper.qmd': ['---', 'title: "In"', '---', '', 'Before.', '', '\\input{part}', '', 'See Table \\ref{tab:res}.', ''].join('\n'),
       'part.tex': ['\\vspace{1em}', '\\begin{table}', '\\caption{Results.}\\label{tab:res}', '\\resizebox{\\textwidth}{!}{\\begin{tabular}{lr}', 'A & 1 \\\\', '\\end{tabular}}', '\\end{table}', ''].join('\n'),
     }, 'paper.qmd');
-    assert.match(emd, /<table #tab:res[^>]*caption=Results\./, emd);
+    assert.match(emd, /<table #tab:res[^>]*>\n<caption \| Results\.>\n/, emd);
     assert.deepEqual(reached(emd), [], emd);
     assert.match(said, /`\\vspace\{1em\}` \(part\.tex, line 1\)/);
     assert.match(said, /How LaTeX sets a table or a picture[^:]*: `\\resizebox`\./);

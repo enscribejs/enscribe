@@ -13,6 +13,7 @@
 // host's accept-set (interpreter/lib/host-accept-sets.js) is the set of engines
 // admitted here.
 
+import { TRAITS } from '@enscribejs/ehtml';
 import { extractFrameableChildren, renderFrameable, buildSourceDisclosure } from '../lib/frameable.js';
 import { readSettingBool } from '../lib/config-helpers.js';
 
@@ -69,11 +70,10 @@ function makeEngineHandler(engine) {
   };
 }
 
-// engine (format word) → render handler. Mirrors the diagram host's accept-set.
-const ENGINE_HANDLERS = {
-  mermaid: makeEngineHandler('mermaid'),
-  abc: makeEngineHandler('abc'),
-};
+// engine (format word) → render handler, one for each format the vocabulary's diagram reader names (traits.md,
+// `readers.diagram.formats`; design-traits-1.md, step 2). The test of the tag fields holds the engines' registrations
+// (core/dsl-registrations.js) and the diagram's words (diagram.md) to the same names.
+export const ENGINE_HANDLERS = Object.fromEntries(TRAITS.readers.diagram.formats.map((engine) => [engine, makeEngineHandler(engine)]));
 
 /**
  * Handler for the `<diagram>` host. Dispatches on the engine format word.

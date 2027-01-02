@@ -98,7 +98,7 @@ import { listKindWords, isListKindWord } from '../../core/list-kind.js';
 import { placeIn } from '../../core/content-places.js';
 import { aOrAn } from '../../core/a-or-an.js';
 import { checkNotePlace } from '../lib/note-place.js';
-import { retiredSpellingsInOneForm, hasRetiredName } from '../lib/retired-spellings.js';
+import { retiredSpellingsInOneForm, hasRetiredName, childrenReadFromSettings } from '../lib/retired-spellings.js';
 
 // F1/F14: "is this node a <config>?" derives from the vocab `category`, not a hand-coded
 // tagname check — the one place category is read is lib/vocab-categories.js. Parity today:
@@ -139,12 +139,9 @@ export function isBookDocType(docType) {
 // core-vocabulary name — host and core-vocabulary names stay first-class. The
 // reservation is enforced only for UNCONDITIONAL shorthands; conditional ones
 // are exempt (their condition is the deliberate disambiguation — the book-part
-// `<glossary>` case). HOST_NAMES are the extra names reserved against shorthand
-// shadowing beyond the vocab keys — the format-word hosts (diagram/table/library/data)
-// plus core names (fig/math/code) a shorthand must not shadow; the rest of the
-// reserved set is the generated vocabulary.
-const HOST_NAMES = new Set(['diagram', 'table', 'library', 'data', 'fig', 'display-math', 'code']);
-const RESERVED_NAMES = new Set([...Object.keys(VOCABULARY), ...HOST_NAMES]);
+// `<glossary>` case). The reserved names are the vocabulary's keys: every host of a format word and every core name
+// is one (a list of seven names typed beside them, HOST_NAMES, added nothing and is gone: design-traits-1.md, step 2).
+const RESERVED_NAMES = new Set(Object.keys(VOCABULARY));
 
 // Authoring-alias tagname rewrites, applied at the gate (Group A1.5 below) with #448
 // re-dispatch: an authored alias flips to its canonical eHTML name BEFORE any tagname-keyed
@@ -281,22 +278,28 @@ export function contentAttributesOf(tagname) {
 }
 
 /**
- * The child a tag's body may open with, read as the tag's content attribute of that name: every exhibit whose body is
- * kept as written opens with its `<caption>` (frameable.md, "What a frameable holds beside its caption";
- * recursive-content-spec.md, "A body kept as written"; #515, and #676 as ruled 2026-12-22 and in reply 12 to session
- * 41): a table, a drawing, a diagram and a minipage. They are not listed here: they are the frameable elements
- * (core/frameable-elements.js) whose body the parser keeps as written (core/dsl-registry.js). A shorthand the gate
- * rewrites (`<csv>`, `<mermaid>`) is such an element under its own name, so the reading, which runs before the gate,
- * sees it as it is written. Handed to the reading beside contentAttributesOf (parser/recursive-content.js names no
- * tag), and asked by the writer, which writes such a caption back there when an attribute cannot hold it. Null for any
- * other tag, an exhibit whose body is content (`<fig>`, `<frame>`, `<aside>`) among them.
+ * The children a tag's text may open with, each read as the tag's content of that name: an exhibit's `<title>` and its
+ * `<caption>`, in either order, and a statement's `<name>`, whatever the body, kept as written or content, in the short
+ * form as in the long form (rule A, reply 40-132; Ariel: "Why would we have different machinery for captions under
+ * different exhibits?"). An exhibit is a frameable element (core/frameable-elements.js): a figure, a table, a drawing, a
+ * diagram, a frame, a box (`<aside>`, reply 40-137: "asides can have titles and captions and labels") and a minipage. A
+ * statement is an entry of the category `theorem-family`. Asked by the tag's name as written, the gate's name for it
+ * (canonicalTagname), since the reading runs before the gate: `<csv>` is a table, `<figure>` a `<fig>`. Handed to the
+ * reading beside contentAttributesOf (parser/recursive-content.js names no tag), and asked by the writer, which writes
+ * such a child back there where its setting is a retired spelling.
  *
  * @param {object} node
- * @returns {string|null}
+ * @returns {ReadonlyArray<string>} the children's names; none for any other tag
  */
-export function leadingChildOf(node) {
-  return isFrameable(node?.tagname) && getContentHandler(node.tagname) !== 'default' ? 'caption' : null;
+export function leadingChildrenOf(node) {
+  const name = canonicalTagname(node?.tagname);
+  if (isFrameable(name)) return EXHIBIT_OPENING;
+  if (VOCABULARY[name]?.category === 'theorem-family') return STATEMENT_OPENING;
+  return NO_OPENING;
 }
+const EXHIBIT_OPENING = Object.freeze(['title', 'caption']);
+const STATEMENT_OPENING = Object.freeze(['name']);
+const NO_OPENING = Object.freeze([]);
 
 // Math-environment family (#543): `<align>`, `<cases>`, `<matrix>`, `<eqnarray>` are loadable
 // shorthands of display math, injecting the environment word (`<align>` → `<display-math align>`).
@@ -713,7 +716,7 @@ function taggedMarkdownTableCells(node, file, run) {
   if (blocks.length === 1) return cells;
   // The tag holds one Markdown table. What stands beside it (a prose paragraph, a second table, a <caption> below the
   // rows) is not read as the table's: it is shown as typed after the table, and the run says so, in the one sentence of
-  // words a tag does not read (principles.md, "Words a tag does not read are shown as typed"; reply 36-30).
+  // words a tag does not read (principles.md, "Text a tag does not read is shown as typed"; reply 36-30).
   node._wordsNotRead = typedWords(blocks.filter((block) => block !== table).map((block) => typed.get(block)).join('\n\n'));
   file?.message?.(wordsNotReadSentence('table', TABLE_MD_READS_ONE_TABLE), node, `table:${WORDS_NOT_READ_RULE}`);
   return cells;
@@ -1145,7 +1148,7 @@ function flagSecondCaption(node, file) {
 // `theorem-family`. What is not its name is flagged: a warning at the statement, and a mark before its words, which stay
 // in the statement. A `<title>` written inside it, in its body or in a paragraph of it (a one-paragraph body keeps its
 // <p>); and a second `<name>` (`name=` and a <name> child, or two children): the first is its name.
-const TITLE_INSIDE = 'a <title> written inside is not its name (write its name in the name attribute or a <name> child)';
+const TITLE_INSIDE = 'a <title> written inside is not its name (write its name as a <name> first in its text)';
 const TITLE_INSIDE_RULE = 'statement:title-inside';
 const NAMED_TWICE = 'its name is written twice (the name attribute and a <name> child, or two children): the first is its name, and the other is not';
 const NAMED_TWICE_RULE = 'statement:named-twice';
@@ -1784,7 +1787,8 @@ function validateSettings(node, file) {
 // languages of the libraries it holds, and those are validated when each inner
 // `<library>` node is visited. The hosts checked here are exactly the ones
 // whose leading positional IS a format word.
-const FORMAT_WORD_HOSTS = ['table', 'diagram', 'library', 'display-math'];
+// Exported for the test of the vocabulary's tag fields (test/tag-fields.test.js), which holds it to them.
+export const FORMAT_WORD_HOSTS = ['table', 'diagram', 'library', 'display-math'];
 
 // Read a host's format word the SAME way its handler reads it, so validation
 // can never disagree with dispatch:
@@ -2207,6 +2211,7 @@ function needsGateVisit(node, run) {
       || Object.keys(node.kwargs ?? {}).length > 0 || node.writtenTwice !== undefined))
     || (isAuthoredTag(node) && hasLineBreakInValue(node))
     || (isEnscribeTag(node) && hasRetiredName(canonicalTagname(node.tagname)))
+    || (isEnscribeTag(node) && childrenReadFromSettings(node).length > 0)
     || isNormalizable(node, run);
 }
 

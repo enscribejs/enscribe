@@ -6,6 +6,11 @@ category: block-prose
 id_prefix: note
 source_position: inline
 semantic_family: aside
+carries: [label]
+body: text
+from: [written]
+shown: moved
+series: note
 html_output:
   element: note
   is_html_native: false

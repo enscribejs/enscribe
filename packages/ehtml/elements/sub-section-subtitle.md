@@ -3,6 +3,10 @@ semantic_role: sub-section-subtitle
 category: metadata
 source_position: named
 semantic_family: declarations-and-metadata
+carries: []
+body: text
+from: [written]
+shown: in-place
 authoring: generated
 html_output:
   element: sub-section-subtitle

@@ -400,7 +400,7 @@ Diagnostics, each on both channels (a page warning in the document and a located
 | Condition | In the document | Rule id |
 |---|---|---|
 | A row's cell count differs from the header row's (an unescaped pipe is the usual cause). Every cell is still rendered: the library drops none | the table renders; a page-warning row names the row | `table:row-cell-count` |
-| The tagged content holds something beside the one table (a prose paragraph, a second table, a `<caption>` below the rows; a `<caption>` that opens the body is the table's caption) | the table renders, and what stands beside its rows is shown as typed after it (`principles.md`, "Words a tag does not read are shown as typed"; reply 36-30); the run's sentence is the one of words a tag does not read: "words — not read inside `<table>`; shown as typed. A `<table md>` holds one Markdown table, and a caption comes first." | `table:words-not-read` |
+| The tagged content holds something beside the one table (a prose paragraph, a second table, a `<caption>` below the rows; a `<caption>` that opens the body is the table's caption) | the table renders, and what stands beside its rows is shown as typed after it (`principles.md`, "Text a tag does not read is shown as typed"; reply 36-30); the run's sentence is the one of text a tag does not read: "text — not read inside `<table>`; shown as typed. A `<table md>` holds one Markdown table, and a caption comes first." | `table:text-not-read` |
 | The library reads no table from the tagged content (no delimiter row, empty content) | a table with no rows of its own and a page-warning row | `table:no-markdown-table` |
 | `src=` on a Markdown table | a table with no rows of its own and a page-warning row saying to put the whole table, its `<table md>` tag too, in the file, and bring it in with `<include src=…>` on a line of its own | `table:markdown-src` |
 | A `<dataset>` of Markdown rows pulled by `<table src="@id">` (the format word arrives with the dataset, after the gate) | asset resolution's own page warning (`__asset-error`), with the same words | `table:markdown-src` |
@@ -592,7 +592,7 @@ words of list-title-titled, design-list-title-2.md, point 2).
 | Key | Consumed by | Effect |
 |-----|-------------|--------|
 | `citation-style` | `buildCitationIndex` | CSL style for citation formatting: a style citation-js has, or a CSL file's path or web address (default: `apa`, the style citation-js shows when no style is named) |
-| `number-equations`, `number-figures`, … (one key per numbered kind; `CONFIG_KEY` in `numbering.js`) | `enscribeNumbering` | Which elements of that kind are numbered: `true`, every one; `false`, none; with no setting, those with an id (§3.7, the one rule) |
+| `number-equations`, `number-figures`, … (one key per numbered kind; `CONFIG_KEY` in `numbering.js`, read from the series of `traits.md`) | `enscribeNumbering` | Which elements of that kind are numbered: `true`, every one; `false`, none; with no setting, those with an id (§3.7, the one rule) |
 | `number-sections` | `numberSections` | Turn section numbering on/off (#57; its default: `toc-and-numbering.md`, "Defaults") |
 | `xref-prefix-{prefix}` | `enscribeXrefResolution` | Custom display word for the link's words of a cross-reference (e.g., `xref-prefix-eqn=Eq.`) |
 
@@ -634,9 +634,9 @@ content are renamed to `<article-title>` and `<article-subtitle>` in place
 (the nodes stay inside `<meta>`).
 
 **No title after `<article>`'s bar:** `<article | Title Text>` gives no title (Ariel, 31 December 2026; `article.md`).
-Like every `<article>` and `<book>` an author writes, it is shown as typed where it stands, and the run says that a
-document's kind is its `<meta>`'s (`meta:kind-outside`). Before, its pipe content became `<article-title>`, and the tab
-showed the file's name (#1136).
+Like every `<article>` and `<book>` an author writes, it is read by no place (`source_position: none`): the reader
+shows it as typed where it stands, and the run says what to write instead (`enscribe:not-read`; `shorthand-syntax.md`,
+"What each place reads"). Before, its pipe content became `<article-title>`, and the tab showed the file's name (#1136).
 
 **Where a title is written.** "Title goes in `<meta>` and should be able to have whatever characters you want
 in it, math, etc." (Ariel, 31 December; reply 36-9; `principles.md`, principle 10). A title in `<meta>` holds
@@ -729,6 +729,16 @@ the early check does not count such a book part as book-structuring's wrapper. T
 in an article. In a book the root `<book>` is the wrapper book-structuring made, and the plugin
 skips it silently. The document's class (`file.data`, resolved upstream) says which. (A part kept
 in its own file says no kind: built alone, it is an article; `meta.md`.)
+
+**A part other than an appendix in an article (reply 112 to session 42).** An article holds an appendix part and no
+other. A `<book-part>` of another kind at the root of an article (`<book-part type=chapter | K>`) is not placed: it
+stands where it is written, in the article's body, with every word it holds and every word after it, and the run says so
+at the tag: `book-part — an article holds a part of a book only as an appendix, so this part is not placed: it stands
+where it is written. Write <meta book> if the document is a book.` (kind `article-structuring:book-part-in-article`). The
+article is made as any article. The plugin knows the document's kind, which the reader does not, so it is the place that
+answers this. Before, the plugin stopped on such a part, as it did to leave a part's own file's wrapper alone, and the
+page had no `<article>`, with no word (the review of `part-file-says-no-kind`). A rare combination: an author would write
+it by copying a book's parts into an article, so the smallest honest answer, said and with no word lost, is the rule.
 
 ---
 
@@ -1370,7 +1380,7 @@ written back. Both render channels read `_parsedCells`, so a parsed column parse
 `node._htmlTable` (#108) — the same shape #106 defines. A no-op for any table
 that is not a raw-HTML grid, so documents without one are byte-identical, but one: a table with no format word, no
 file and no rows (`isTableWithNoRows`) that holds words gets them recorded (`_wordsNotRead`), for the handler to show
-as typed, and the run warning `table:words-not-read` (#892).
+as typed, and the run warning `table:text-not-read` (#892).
 
 **The round-trip it closes:** the JATS importer serializes a complex
 (HTML-layout) table to `.emd` as the no-format `<table>` escape hatch, whose
@@ -1525,7 +1535,8 @@ runs.
 
 **Numbered kinds and their settings.** `NUMBERED_TAGNAMES` maps each numbered
 tagname to its registry type, and `CONFIG_KEY` maps each registry type to its
-document setting (`number-equations`, `number-figures`, …). Tagnames that share a
+document setting (`number-equations`, `number-figures`, …), read from the vocabulary's numbered series
+(`packages/ehtml/traits.md`, `series`: each series' counter and setting). Tagnames that share a
 registry type share its counter and its setting: `lemma`, `corollary` and
 `proposition` follow `number-theorems`. (Every display is `display-math`, whatever
 its environment word, so all follow `number-equations`.) `remark` and `proof` have no
@@ -1568,7 +1579,8 @@ line carries a colon id (```` ```python #code:newton ````) lands in the
 id index as the sigil does. A code block with no id, in any spelling, is
 not referenceable (AUD-09, `notes/archive/audit-findings-2026-05.md`). Switching to numbered listings later requires
 flipping `numbered: false` to `numbered: true` here, adding `'code'` to
-`NUMBERED_TAGNAMES`, and adding a `CONFIG_KEY` entry for `'code'`.
+`NUMBERED_TAGNAMES`, and giving the series `listing` a counter and a setting in `traits.md`, from which `CONFIG_KEY`
+is read.
 
 **Glossary entry registration (#794):** a `<glossary-entry>` with an id is
 registered under registry type `glossary-entry` with `numbered: false`, so
@@ -2209,8 +2221,10 @@ when the libraries are: it needs no citation in the text.
   in citing order) for a format that needs an entry for each citation: the JATS export writes them in `<back>`
   ("JATS", below). A list narrowed to a place holds only that place's works, so JATS writes its own list then too.
 - **Ids** (reply 29-109, Q2). Each entry's id is `ref-{KEY}` in the first list, in document order, that holds the
-  work, and `ref-{KEY}-2`, `ref-{KEY}-3` in each later list that holds it, so that no two elements share an id. A list
-  takes only the id its author gave its marker.
+  work, and `ref-{KEY}-2`, `ref-{KEY}-3` in each later list that holds it, so that no two elements share an id. A copy's
+  number passes by one that would give another work's id (a key `KEY-2` of the library). The name so chosen asks the
+  page's holder (§8.2, `freeId`), so it never takes an id the author wrote: an element the author names `ref-KEY` keeps
+  it, and the entry is `ref-KEY-2`. A list takes only the id its author gave its marker.
 - **Links** (reply 29-109, Q2). Each citation names, for each work it cites, the entry it goes to: the work's entry in
   the first list named to the innermost place that holds the citation (a citation in a note where the note's mark stands, "The groups")
   that holds the work; for a citation in no named place, in the first list of the whole document that holds it; else in
@@ -2831,7 +2845,16 @@ is `note-2-2`. The author's id stands, in either order, and nothing is said: the
 entry made later took the other's place in the registry, which keeps a type's entries by id: two notes shared one id
 and one note's mark linked nowhere, or a figure lost its number. A box's run (a minipage) has a registry of its own,
 and its heading step, which makes no address there, hands that registry the box's own ids, so the rule holds in a box
-too. An id made outside the registry (a note's mark, `noteref-N`) is not covered: #1148.
+too.
+
+**Every id Enscribe makes asks the same holder (#1148; reply 29-173).** The registry is the holder of the ids the page
+holds, and its one method `freeId` makes a free name from the one wanted: that name, or it with `-2`, `-3`. Three
+makers ask it: `assign`, for a target the author gave no id; note placement, for a note's mark (`noteref-N`, which the
+mark and the note's way back read from the note's entry, `refId`); and the list step, for an entry of a list of
+references (`ref-KEY`, "Ids" in §3.12, which the citations' `data-refs` read). A heading's address asks the same ids
+with the same helper before it hands them on. **Ids that begin with `enscribe-` are the page's own** (its settings
+panel, its menu, the styles and files a live page carries): no made id takes one, and an author who writes one meets
+the page's parts, with no warning (reply 29-173).
 
 ### 8.3 Methods
 
@@ -2839,6 +2862,8 @@ too. An id made outside the registry (a note's mark, `noteref-N`) is not covered
   entry is about: the entry keeps its position, and the duplicate-id warning (above) is about it. With no `id`, the
   entry's id is made, never one the page holds (§8.2).
 - `holdIds(ids)` — the ids the page holds, which a made id never takes; the heading step gives them, before numbering.
+- `freeId(name)` — a free name made from `name` (it, or it with `-2`, `-3`), held from then on: `assign`, a note's
+  mark and a list's entry make their ids with it.
 - `lookup(type, id)` — find by type + id.
 - `findByLabel(id)` — find a colon-id across all types.
 - `entries(type)` — get all entries of a type in assignment order.
@@ -3035,8 +3060,9 @@ it draws its page warning and says nothing, as every handler does.
 |-------|------|------|
 | `unknown tag <x>` | `enscribe:unknown-tag` | A tag is not in the vocabulary (at the tag) |
 | `handler error [<x>]: …` | `enscribe:handler-error` | A handler threw an exception (at the tag) |
-| `a <title> outside <meta> is no title, so it is shown as typed. Write the title inside <meta>.` | `meta:title-outside` | A `<title>` at a file's top level outside its `<meta>` (at the tag; `title.md`, "A title is written in one place") |
-| `<article> is no tag to write: a document's kind is its <meta>'s, as <meta article>, so the tag is shown as typed.` (or `<book>`, `<meta book>`) | `meta:kind-outside` | An `<article>` or a `<book>` an author writes, however it is written, at the top of a file or in the words of one written there (elsewhere the reader says it, `enscribe:not-read`; in a box it is not said, #958) (at the tag; `article.md`, "An `<article>` the author writes") |
+| `title — not read at the top of the file; shown as typed. A <title> stands only in a tag that holds it.` | `enscribe:not-read` | A `<title>` at a file's top level outside its `<meta>`, said by the reader as it reads the file (at the tag; `title.md`, "A title is written in one place") |
+| `article — not read; shown as typed. Write <meta article> instead.` (`book`, `<meta book>`; a region: `article-body — not read; shown as typed. Enscribe makes <article-body> itself.`) | `enscribe:not-read` | An `<article>`, a `<book>` or a region an author writes, wherever it stands, said by the reader (`source_position: none`; at the tag) |
+| `book-part — an article holds a part of a book only as an appendix, so this part is not placed: it stands where it is written. Write <meta book> if the document is a book.` | `article-structuring:book-part-in-article` | A `<book-part>` other than an appendix at the root of an article (at the tag) |
 | `this part's title is "One", from its entry, so the title its own file gives is shown as typed. …` | `assembly:second-title` | A part titled by its entry and by its own file's `<meta>` (at the file's `<meta>`) |
 | `document type "…" is not handled by enscribeArticleStructuring; skipping structural wrapping` | `article-structuring:doc-type-skipped` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3; at the `<meta>`) |
 

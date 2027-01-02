@@ -97,7 +97,8 @@ export const labelElementOf = (prefix) => `${prefix.toLowerCase()}-label`;
 //   wrapperEl — the inside-wrapper element tagname (the handler typically
 //               builds the wrapper itself; this is informational and
 //               unused by the helper)
-const KIND_META = new Map([
+// Exported for the test of the vocabulary's tag fields (test/tag-fields.test.js), which holds it to them.
+export const KIND_META = new Map([
   // table family — <caption> inside <table>
   ['table',   { prefix: 'Table',  captionEl: 'caption',    layout: 'inside-table' }],
   ['csv',     { prefix: 'Table',  captionEl: 'caption',    layout: 'inside-table' }],

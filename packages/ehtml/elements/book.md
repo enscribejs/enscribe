@@ -2,8 +2,13 @@
 semantic_role: book
 html_name: emd-book
 category: document-containers
-source_position: top
+source_position: none
+written_as: "<meta book>"
 semantic_family: structural-scaffolding
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: book
   is_html_native: false
@@ -32,7 +37,6 @@ enscribe_attributes:
         per-note `placement` kwarg plus `note-scope` (a book defaults to
         `note-scope=chapter`), not this attribute. See <note>.
 content:
-  becomes: document
   shape:
     - element: book-front
       required: false
@@ -125,7 +129,7 @@ related_plugins:
       <title>/<subtitle> in <meta> to <book-title>/<book-subtitle>.
       Expands book-part shorthands (<chapter>, <part>, <appendix>, etc.)
       to <book-part book-part-type="...">. A <book> the author writes is
-      shown as typed before it runs (title-block.js). See
+      shown as typed by the reader (source_position: none). See
       notes/specs/pipeline.md for the full pipeline.
 ---
 
@@ -172,9 +176,10 @@ Unlike `<article>`, which has a default-on inference (no `<meta>` → still assu
 ## A `<book>` the author writes
 
 The structuring makes the `<book>` around a document whose `<meta>` says `book`, and an author does not write one.
-Every `<book>` an author writes is shown as typed where it stands, and the run says that a document's kind is its
-`<meta>`'s (kind `meta:kind-outside`), as for an `<article>` (`article.md`, "An `<article>` the author writes"): `<book
-#b>` alone, `<book | A Natural History>`, or `<book>` around words. Its id and its settings are not read, and its words
+No place reads a `<book>` (`source_position: none`): the reader shows every one an author writes as typed where it
+stands, and the run says `book — not read; shown as typed. Write <meta book> instead.` (kind `enscribe:not-read`), as
+for an `<article>` (`article.md`, "An `<article>` the author writes"): `<book #b>` alone, `<book | A Natural History>`,
+or `<book>` around words, whose words are read where they stand, a chapter there being the book's chapter. Its id and its settings are not read, and its words
 give no title: a title is written in its `<meta>` and only there (`title.md`, "A title is written in one place"). Write
 `<meta book>` or `<meta type=book>`. Before, a `<book>` with words became its title, and a bare `<book>` in an article
 kept the article from being structured.

@@ -4,6 +4,10 @@ html_name: dd
 category: block-prose
 source_position: named
 semantic_family: formal-statements
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: dd
   is_html_native: true

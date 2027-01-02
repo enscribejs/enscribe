@@ -4,6 +4,10 @@ html_name: q
 category: inline-formatting
 source_position: inline
 semantic_family: quotation-and-sourcing
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: q
   is_html_native: true

@@ -284,23 +284,23 @@ export function run_tests() {
       console.log('PASS: #496 — a root that is neither an article nor a book is refused in one line (jatsRefusal; the library throws it)');
     });
 
-    block('#496: a document with no article or book at its root (a part written in an article) is refused in one line, not exported in part', () => {
-      for (const [name, src] of [
-        ['book-part-in-article', 'Opening words.\n\n<book-part type=chapter | Kept Part>\n\nWords after the part tag.\n'],
-      ]) {
-        const out = join(dir, `${name}.xml`);
-        const j = invoke(['export-jats', write(`${name}.emd`, src), '-o', out]);
-        assert.equal(j.code, 1, `${name}: exit 1`);
-        assert.ok(/^enscribe: export-jats: [^\n]+\n$/.test(j.err), `${name}: one line and nothing else:\n${j.err}`);
-        assert.ok(!existsSync(out), `${name}: nothing written`);
-        assert.equal(j.out, '', `${name}: nothing on standard output`);
-      }
-      // A <book> written around words in an article no longer puts them outside the article: it is shown as typed, its
-      // words with it (title.md, "A title is written in one place"), so the article is exported whole.
+    block('a part other than an appendix written in an article: the article is exported whole, the part\'s words kept, and the run says it (reply 42-112)', () => {
+      // The article is made as any article, and the part stands where it is written, said (interpreter.md, "A part other
+      // than an appendix in an article"). Before, the page had no <article>, and the export refused the document.
+      const out = join(dir, 'book-part-in-article.xml');
+      const j = invoke(['export-jats', write('book-part-in-article.emd', 'Opening words.\n\n<book-part type=chapter | Kept Part>\n\nWords after the part tag.\n'), '-o', out]);
+      assert.equal(j.code, 0, `exit 0:\n${j.err}`);
+      assert.match(j.err, /book-part — an article holds a part of a book only as an appendix/, `the run says it:\n${j.err}`);
+      const x = squash(readFileSync(out, 'utf8'));
+      assert.ok(x.includes('<p>Opening words.</p>') && x.includes('Kept Part') && x.includes('<p>Words after the part tag.</p>'), `every word is exported:\n${x}`);
+      validXml('book-part-in-article', readFileSync(out, 'utf8'));
+      // A <book> written around words in an article no longer puts them outside the article: no place reads it, so the
+      // reader shows it as typed and reads the words after it where they stand (the line after it goes on in its
+      // paragraph, as after any tag shown as typed), so the article is exported whole.
       const book = invoke(['export-jats', write('book-in-article.emd', 'Intro words.\n\n<book>\nInner words.\n</book>\n\nOutro words.\n'), '-o', join(dir, 'book-in-article.xml')]);
       assert.equal(book.code, 0, `book-in-article: exit 0:\n${book.err}`);
-      assert.ok(readFileSync(join(dir, 'book-in-article.xml'), 'utf8').includes('<p>Inner words.</p>'), 'book-in-article: its words are exported');
-      console.log('PASS: #496 — a document with no article or book at its root is refused in one line, nothing written; a <book> written in an article is shown as typed, and the article exported whole');
+      assert.ok(readFileSync(join(dir, 'book-in-article.xml'), 'utf8').includes('Inner words.'), 'book-in-article: its words are exported');
+      console.log('PASS: a part written in an article and a <book> written in an article: the article is exported whole, every word kept, each said');
     });
 
     // ── #496 GAP-J2: the namespace ──

@@ -50,7 +50,7 @@ export function stampHtmlTable(node, file = null, readCell = makeCellReader()) {
   if (isTableWithNoRows(node)) {
     // A table with no format word, no file and no rows (#892): no reader reads its words as rows. The handler draws its
     // caption over an empty table, and its words as typed after it; the run says so, in the one sentence of words a
-    // tag does not read (principles.md, "Words a tag does not read are shown as typed").
+    // tag does not read (principles.md, "Text a tag does not read is shown as typed").
     const words = typedWords(node.content);
     if (words) {
       node._wordsNotRead = words;

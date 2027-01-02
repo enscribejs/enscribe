@@ -526,14 +526,14 @@
                               "value": "A familiar tune.",
                               "position": {
                                 "start": {
-                                  "line": 29,
-                                  "column": 30,
-                                  "offset": 1007
+                                  "line": 30,
+                                  "column": 12,
+                                  "offset": 1010
                                 },
                                 "end": {
-                                  "line": 29,
-                                  "column": 46,
-                                  "offset": 1023
+                                  "line": 30,
+                                  "column": 28,
+                                  "offset": 1026
                                 }
                               }
                             }
@@ -586,14 +586,14 @@
                       "value": "The control's look is a theme concern: the document says ",
                       "position": {
                         "start": {
-                          "line": 38,
+                          "line": 39,
                           "column": 1,
-                          "offset": 1105
+                          "offset": 1107
                         },
                         "end": {
-                          "line": 38,
+                          "line": 39,
                           "column": 58,
-                          "offset": 1162
+                          "offset": 1164
                         }
                       }
                     },
@@ -607,14 +607,14 @@
                           "value": "what",
                           "position": {
                             "start": {
-                              "line": 38,
+                              "line": 39,
                               "column": 59,
-                              "offset": 1163
+                              "offset": 1165
                             },
                             "end": {
-                              "line": 38,
+                              "line": 39,
                               "column": 63,
-                              "offset": 1167
+                              "offset": 1169
                             }
                           }
                         }
@@ -625,14 +625,14 @@
                       "value": " (source is\navailable, via the ",
                       "position": {
                         "start": {
-                          "line": 38,
+                          "line": 39,
                           "column": 64,
-                          "offset": 1168
+                          "offset": 1170
                         },
                         "end": {
-                          "line": 39,
+                          "line": 40,
                           "column": 20,
-                          "offset": 1199
+                          "offset": 1201
                         }
                       }
                     },
@@ -652,14 +652,14 @@
                       "value": " class hook); the theme says ",
                       "position": {
                         "start": {
-                          "line": 39,
+                          "line": 40,
                           "column": 37,
-                          "offset": 1216
+                          "offset": 1218
                         },
                         "end": {
-                          "line": 39,
+                          "line": 40,
                           "column": 66,
-                          "offset": 1245
+                          "offset": 1247
                         }
                       }
                     },
@@ -673,14 +673,14 @@
                           "value": "how",
                           "position": {
                             "start": {
-                              "line": 39,
+                              "line": 40,
                               "column": 67,
-                              "offset": 1246
+                              "offset": 1248
                             },
                             "end": {
-                              "line": 39,
+                              "line": 40,
                               "column": 70,
-                              "offset": 1249
+                              "offset": 1251
                             }
                           }
                         }
@@ -691,28 +691,28 @@
                       "value": " (it can\nbe styled to look like a button). The baseline here is the unstyled native\ncontrol.",
                       "position": {
                         "start": {
-                          "line": 39,
+                          "line": 40,
                           "column": 71,
-                          "offset": 1250
+                          "offset": 1252
                         },
                         "end": {
-                          "line": 41,
+                          "line": 42,
                           "column": 9,
-                          "offset": 1342
+                          "offset": 1344
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 38,
+                      "line": 39,
                       "column": 1,
-                      "offset": 1105
+                      "offset": 1107
                     },
                     "end": {
-                      "line": 41,
+                      "line": 42,
                       "column": 9,
-                      "offset": 1342
+                      "offset": 1344
                     }
                   }
                 }
@@ -733,9 +733,9 @@
       "offset": 0
     },
     "end": {
-      "line": 42,
+      "line": 43,
       "column": 1,
-      "offset": 1343
+      "offset": 1345
     }
   }
 }

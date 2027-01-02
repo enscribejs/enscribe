@@ -2,9 +2,10 @@
 // (ruled 2026-12-22, #676, and reply 12 to session 41; notes/specs/frameable.md, "What a frameable holds beside its
 // caption"; recursive-content-spec.md, "A body kept as written" and "One of each").
 //
-//   - lift and lower: a caption written first in the body is written as caption= where it fits an attribute; a caption
-//     set aside beside caption= is kept first in the body, as its author wrote it; a caption further down stays where
-//     it is. Each reads back to the same page, and a second run writes the same text.
+//   - lift and lower: a caption written first in the body is written back there, as <caption | …> where it is one line
+//     (caption= is a retired spelling, reply 40-128); a caption set aside beside caption= is kept first in the body, as
+//     its author wrote it; a caption further down stays where it is. Each reads back to the same page, and a second run
+//     writes the same text.
 //   - the JATS export and the Pandoc export (which Quarto and LaTeX are written from): the same as from caption=. A
 //     minipage's caption is the box's own: it is not a part of the box's document in JATS. The Pandoc export refuses a
 //     minipage, from either form, in the same line (registered in interchange-rows.known-failures.js as
@@ -72,10 +73,10 @@ const CASES = [];
 const test = (name, fn) => CASES.push([name, fn]);
 
 for (const [name, e] of Object.entries(EXHIBITS)) {
-  test(`${name}: lift writes the caption as caption=, the same text each run, and it reads back to the same page`, () => {
+  test(`${name}: lift writes the caption first in its body, as <caption | …>, the same text each run, and it reads back to the same page`, () => {
     const once = lift(e.child);
-    assert.match(once, new RegExp(`caption="${e.caption}"`), once);
-    assert.doesNotMatch(once, /<caption/, once);
+    assert.ok(once.includes(`<caption | ${e.caption}>`), once);
+    assert.doesNotMatch(once, /caption=/, once);
     assert.equal(lift(once), once, 'the same text the second time');
     assert.equal(page(once), page(e.child));
   });

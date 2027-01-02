@@ -45,7 +45,8 @@ To add a caption, or a label so that you can refer to the table, put the Markdow
 <`<table md>`> tag:
 
 <``` #code:tb-caption enscribe |
-<table #tab:yield md caption="Yield by crop">
+<table #tab:yield md>
+<caption | Yield by crop>
 | Crop  | Yield |
 |-------|-------|
 | Wheat | 3.1   |
@@ -56,7 +57,8 @@ Rice gives more than wheat, as <xref @tab:yield> shows.
 ```>
 
 <minipage #mp:tb-caption -numbered>
-<table #tab:yield md caption="Yield by crop">
+<table #tab:yield md>
+<caption | Yield by crop>
 | Crop  | Yield |
 |-------|-------|
 | Wheat | 3.1   |
@@ -71,37 +73,16 @@ Rice gives more than wheat, as <xref @tab:yield> shows.
 <li> <`#tab:yield`> is the table's label: a name you choose, written after <`#`>, so that you can
 refer to the table.
 <li> Because the label starts with <`tab:`>, Enscribe writes the word "table" when you refer to it.
-<li> <`caption="Yield by crop"`> is the caption. Enscribe shows it above the table.
+<li> <`<caption | Yield by crop>`>, first inside the table, is the caption. Enscribe shows it above the table.
 <li> <`<xref @tab:yield>`> is a reference to the table: <`@`> and then the label. Enscribe replaces
 it with "table 1", linked to the table.
 </list>
 
-You can also write the caption as a <`<caption>`> tag, first inside the table, with the rows after
-it:
-
-<``` #code:tb-caption-tag enscribe |
-<table md>
-<caption | Yield by crop, in tonnes per hectare>
-| Crop  | Yield |
-|-------|-------|
-| Wheat | 3.1   |
-</table>
-```>
-
-<minipage #mp:tb-caption-tag -numbered>
-<table md>
-<caption | Yield by crop, in tonnes per hectare>
-| Crop  | Yield |
-|-------|-------|
-| Wheat | 3.1   |
-</table>
-</minipage>
-
-The two ways give the same table, in every kind of table: Markdown, CSV, TSV, JSON, YAML and HTML.
-The <`<caption>`> tag suits a long caption, such as one of more than one paragraph. It must be the
-first thing in the table. What follows it on its line is the table's first row:
-<`<caption | Yields>crop,yield`> is a caption and a header row. A table has one caption: if you write
-both, Enscribe shows the <`caption=`> one, and warns you that the <`<caption>`> tag is not shown.
+The caption can be long, even more than one paragraph. It must be the first thing in the table, in
+every kind of table: Markdown, CSV, TSV, JSON, YAML and HTML. What follows it on its line is the table's
+first row: <`<caption | Yields>crop,yield`> is a caption and a header row. A table has one caption.
+The setting <`caption="…"`>, the way earlier versions wrote a caption, is read until Enscribe 0.7.0,
+with a warning that says to write the <`<caption>`> tag.
 A drawing, a diagram and a minipage take a caption the same way (<a exhibit.html | Exhibit>).
 
 Enscribe numbers every table that has a label.
@@ -119,7 +100,8 @@ The chapter <a cross-references.html | Cross-references> explains labels and ref
 If you have your data as CSV text, put it inside a <`<table csv>`> tag:
 
 <``` #code:tb-csv enscribe |
-<table csv caption="Yield by crop">
+<table csv>
+<caption | Yield by crop>
 crop,yield
 Wheat,3.1
 "Rice, paddy",4.5
@@ -127,7 +109,8 @@ Wheat,3.1
 ```>
 
 <minipage #mp:tb-csv -numbered>
-<table csv caption="Yield by crop">
+<table csv>
+<caption | Yield by crop>
 crop,yield
 Wheat,3.1
 "Rice, paddy",4.5
@@ -173,11 +156,15 @@ warns you in a line below the table and in the terminal where you run Enscribe.
 If your data is in a separate file, use <`src=`> to tell the table where the file is:
 
 <``` #code:tb-file enscribe |
-<table csv src=yields.csv caption="Yield by crop" />
+<table csv src=yields.csv>
+<caption | Yield by crop>
+</table>
 ```>
 
 <minipage #mp:tb-file -numbered>
-<table csv src=yields.csv caption="Yield by crop" />
+<table csv src=yields.csv>
+<caption | Yield by crop>
+</table>
 </minipage>
 
 <list>
@@ -231,8 +218,8 @@ Here is the table that this example makes:
 
 <table src="@harvest" />
 
-A table that points to a dataset can have a caption, as any table can. Write it on the table, with
-<`caption="…"`> or with a <`<caption>`> tag inside the table:
+A table that points to a dataset can have a caption, as any table can. Write it as a <`<caption>`>
+tag inside the table:
 
 <``` enscribe |
 <table src="@harvest">
@@ -315,7 +302,8 @@ instead of the table.
 Write the table in HTML, and add <`rowspan`> or <`colspan`> to a cell:
 
 <``` #code:tb-span enscribe |
-<table caption="Plots by site">
+<table>
+<caption | Plots by site>
 <tr><th rowspan="2">Site</th><th colspan="2">Plots</th></tr>
 <tr><th>Wet</th><th>Dry</th></tr>
 <tr><td>North</td><td>4</td><td>6</td></tr>
@@ -324,7 +312,8 @@ Write the table in HTML, and add <`rowspan`> or <`colspan`> to a cell:
 ```>
 
 <minipage #mp:tb-span -numbered>
-<table caption="Plots by site">
+<table>
+<caption | Plots by site>
 <tr><th rowspan="2">Site</th><th colspan="2">Plots</th></tr>
 <tr><th>Wet</th><th>Dry</th></tr>
 <tr><td>North</td><td>4</td><td>6</td></tr>
@@ -335,7 +324,7 @@ Write the table in HTML, and add <`rowspan`> or <`colspan`> to a cell:
 <list>
 <li> <`rowspan="2"`> makes the cell "Site" span two rows.
 <li> <`colspan="2"`> makes the cell "Plots" span two columns.
-<li> <`caption="Plots by site"`> is the caption, as for any table.
+<li> <`<caption | Plots by site>`>, first inside the table, is the caption, as for any table.
 </list>
 
 Inside a cell, you can use Enscribe tags, such as <`<b | bold>`>.

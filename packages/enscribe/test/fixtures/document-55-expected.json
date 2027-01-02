@@ -291,13 +291,13 @@
                           "position": {
                             "start": {
                               "line": 13,
-                              "column": 40,
-                              "offset": 556
+                              "column": 44,
+                              "offset": 560
                             },
                             "end": {
                               "line": 13,
-                              "column": 93,
-                              "offset": 609
+                              "column": 97,
+                              "offset": 613
                             }
                           }
                         }
@@ -337,14 +337,14 @@
                           "value": "Results — only the notes column parses.",
                           "position": {
                             "start": {
-                              "line": 15,
-                              "column": 56,
-                              "offset": 670
+                              "line": 16,
+                              "column": 12,
+                              "offset": 675
                             },
                             "end": {
-                              "line": 15,
-                              "column": 95,
-                              "offset": 709
+                              "line": 16,
+                              "column": 51,
+                              "offset": 714
                             }
                           }
                         }
@@ -813,14 +813,14 @@
                           "value": "Parsing every cell",
                           "position": {
                             "start": {
-                              "line": 22,
+                              "line": 23,
                               "column": 12,
-                              "offset": 919
+                              "offset": 923
                             },
                             "end": {
-                              "line": 22,
+                              "line": 23,
                               "column": 30,
-                              "offset": 937
+                              "offset": 941
                             }
                           }
                         }
@@ -850,14 +850,14 @@
                       "value": "With ",
                       "position": {
                         "start": {
-                          "line": 24,
+                          "line": 25,
                           "column": 1,
-                          "offset": 940
+                          "offset": 944
                         },
                         "end": {
-                          "line": 24,
+                          "line": 25,
                           "column": 6,
-                          "offset": 945
+                          "offset": 949
                         }
                       }
                     },
@@ -877,28 +877,28 @@
                       "value": ", every cell parses — the all-cells opt-in.",
                       "position": {
                         "start": {
-                          "line": 24,
+                          "line": 25,
                           "column": 19,
-                          "offset": 958
+                          "offset": 962
                         },
                         "end": {
-                          "line": 24,
+                          "line": 25,
                           "column": 62,
-                          "offset": 1001
+                          "offset": 1005
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 24,
+                      "line": 25,
                       "column": 1,
-                      "offset": 940
+                      "offset": 944
                     },
                     "end": {
-                      "line": 24,
+                      "line": 25,
                       "column": 62,
-                      "offset": 1001
+                      "offset": 1005
                     }
                   }
                 },
@@ -917,14 +917,14 @@
                           "value": "Every cell parsed.",
                           "position": {
                             "start": {
-                              "line": 26,
-                              "column": 33,
-                              "offset": 1035
+                              "line": 28,
+                              "column": 12,
+                              "offset": 1042
                             },
                             "end": {
-                              "line": 26,
-                              "column": 51,
-                              "offset": 1053
+                              "line": 28,
+                              "column": 30,
+                              "offset": 1060
                             }
                           }
                         }
@@ -1051,14 +1051,14 @@
                           "value": "Explicit opt-out",
                           "position": {
                             "start": {
-                              "line": 31,
+                              "line": 33,
                               "column": 12,
-                              "offset": 1154
+                              "offset": 1160
                             },
                             "end": {
-                              "line": 31,
+                              "line": 33,
                               "column": 28,
-                              "offset": 1170
+                              "offset": 1176
                             }
                           }
                         }
@@ -1099,28 +1099,28 @@
                       "value": " keeps a table literal even if a document-wide default turned\nparsing on. Here it is literal (no global default set), demonstrating the\nattribute is accepted and leaves cells untouched.",
                       "position": {
                         "start": {
-                          "line": 33,
+                          "line": 35,
                           "column": 14,
-                          "offset": 1186
+                          "offset": 1192
                         },
                         "end": {
-                          "line": 35,
+                          "line": 37,
                           "column": 50,
-                          "offset": 1371
+                          "offset": 1377
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 33,
+                      "line": 35,
                       "column": 1,
-                      "offset": 1173
+                      "offset": 1179
                     },
                     "end": {
-                      "line": 35,
+                      "line": 37,
                       "column": 50,
-                      "offset": 1371
+                      "offset": 1377
                     }
                   }
                 },
@@ -1139,14 +1139,14 @@
                           "value": "Explicitly literal.",
                           "position": {
                             "start": {
-                              "line": 37,
-                              "column": 33,
-                              "offset": 1405
+                              "line": 40,
+                              "column": 12,
+                              "offset": 1414
                             },
                             "end": {
-                              "line": 37,
-                              "column": 52,
-                              "offset": 1424
+                              "line": 40,
+                              "column": 31,
+                              "offset": 1433
                             }
                           }
                         }
@@ -1308,9 +1308,9 @@
       "offset": 0
     },
     "end": {
-      "line": 50,
+      "line": 53,
       "column": 1,
-      "offset": 1681
+      "offset": 1689
     }
   }
 }

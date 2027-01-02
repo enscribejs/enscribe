@@ -3,6 +3,10 @@ semantic_role: dl
 html_name: dl
 category: block-prose
 semantic_family: formal-statements
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: dl
   is_html_native: true

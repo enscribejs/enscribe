@@ -4,6 +4,12 @@ html_name: emd-table
 category: frameables
 id_prefix: tab
 semantic_family: exhibit
+carries: [title, caption, label]
+body: embedded
+reader: rows
+from: [written, file, data]
+shown: in-place
+series: table
 html_output:
   element: table
   is_html_native: true
@@ -93,6 +99,7 @@ enscribe_attributes:
         written in HTML, a table of data (CSV, TSV, JSON, YAML) and a Markdown table
         (ruled 2026-12-22, #676). A table has one caption: with this attribute
         written too, a <caption> that opens the body is not shown, and is flagged.
+        It is retired (Ariel, 1 January 2027, 09:47: "I'm going with losing the quoted forms"; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.
     title:
       summary: "The table's title, at its head; like the text, it can hold mathematics, links and citations."
       role: content
@@ -149,7 +156,7 @@ content:
     a design of its own (#865). A table with no format word and no rows
     (`<tr>`) is no table written in HTML: its caption and title are drawn
     over an empty table, and the words of its body are shown as typed after
-    it, with the run warning `table:words-not-read` (#892).
+    it, with the run warning `table:text-not-read` (#892).
     The JATS importer reuses this no-format path for complex (colspan / rowspan /
     multi-row-header) tables it can't express as a flat enscribe table (#106): it
     keeps the grid as an HTML layout but stamps `_htmlTable` with each cell's
@@ -163,6 +170,10 @@ jats_counterpart:
     JATS uses <table-wrap> as the container, with <table> nested inside.
     The enscribe <table> maps to JATS's nested <table>; the wrapping
     <table-wrap> is generated at export to provide JATS's expected structure.
+retired_spellings:
+  - written: caption=
+    now: '<caption>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       | Name | Price |
@@ -176,7 +187,8 @@ shorthand_examples:
       Every cell reads inline markup, and a header cell is a cell like any
       other: a column heading can hold emphasis, code or math.
   - source: |
-      <table #prices md caption="Prices">
+      <table #prices md>
+      <caption | Prices>
       | Name | Price |
       |------|-------|
       | foo  | *1*   |
@@ -227,7 +239,8 @@ shorthand_examples:
       or attributes is needed. Its body is content, so the <caption> that
       opens it is its caption, read as content (#515).
   - source: |
-      <table md #tab:cost caption="Cost in $\alpha$ *units*">
+      <table md #tab:cost>
+      <caption | Cost in $\alpha$ *units*>
       | Item | Cost |
       |------|------|
       | Tea  | 3    |
@@ -235,10 +248,9 @@ shorthand_examples:
     ehtml: |
       <table id="tab:cost"><caption><table-label>Table 1.</table-label> Cost in (KaTeX-rendered α) <i>units</i></caption><thead><tr><th>Item</th><th>Cost</th></tr></thead><tbody><tr><td>Tea</td><td>3</td></tr></tbody></table>
     notes: |
-      A caption holds what text holds (#515): `caption=` is read as the
-      same words in the text are, so its mathematics is set and its
-      emphasis kept. The same words in a <caption> written first in the
-      body give the same caption.
+      A caption holds what text holds (#515): a <caption> written first
+      in the body is read as the rest of the text is, so its mathematics
+      is set and its emphasis kept.
 ---
 
 # `<table>`
@@ -282,7 +294,8 @@ Simple, readable in source, handles most tables in academic writing. The pipe-an
 **A Markdown table with an id or a caption.** A bare table cannot carry attributes. Put the same rows inside `<table md>…</table>`:
 
 ```
-<table #tab:prices md caption="Prices">
+<table #tab:prices md>
+<caption | Prices>
 | Name | Price |
 |------|-------|
 | foo  | 1     |
@@ -342,8 +355,8 @@ For most use cases, authors don't need to think about these — markdown produce
 
 ## Captions
 
-A table's caption is written in `caption=` (the `caption` keyword above), or as a `<caption>` that
-opens its body. Either way it is content, as the words of the text are: mathematics, emphasis, a
+A table's caption is written as a `<caption>` that opens its body (`caption=`, the keyword above, is
+its retired spelling, read until Enscribe 0.7.0). Either way it is content, as the rest of the text is: mathematics, emphasis, a
 reference, a citation or a note work in it (#515). The child form works in every table: one written
 in HTML, one of data, and a Markdown table (ruled 2026-12-22; `notes/specs/ehtml-spelling.md`,
 "Tables"; #676).
@@ -387,7 +400,7 @@ the second is still a row of data.
   words do, so that the page does not change when the source's lines do; the message in the run
   stands at the caption's line and column. The row-length rule does not count that row.
 - In a Markdown table it stands beside the rows, and is shown as typed after the table, as anything
-  beside the rows is (reply 36-30), with a run warning: "words — not read inside `<table>`; shown as
+  beside the rows is (reply 36-30), with a run warning: "text — not read inside `<table>`; shown as
   typed. A `<table md>` holds one Markdown table, and a caption comes first."
 - In JSON and YAML it is read as JSON or YAML. Mostly that makes the data unreadable: the reader's
   message is the one message ("Table: Enscribe cannot read the JSON: …"), and no row is shown. Inside a
@@ -499,10 +512,10 @@ their format words in the table host's format map. With none of them, the table 
 Enscribe cannot tell the format of yields.dat. Write it on the table: `<table csv src="yields.dat" />`."
 (The value is written in quotes, so that the form works for any name: one with a space, or an `@id`.)
 
-A table that has a `src=` and words of its own shows the rows `src=` names, and says so: "Table: the
-table has a src= and words of its own: Enscribe shows the rows src= names, not the words. To give
-the table a caption, write `<caption | …>` first in its words, or `caption="…"`." The words after
-the bar are a table's data, as in any data table (Ariel, 2026-12-22). A `<caption>` that opens them
+A table that has a `src=` and text of its own shows the rows `src=` names, and says so: "Table: the
+table has a src= and text of its own: Enscribe shows the rows src= names, not the text. To give
+the table a caption, write `<caption | …>` first in its text." The text after
+the bar is a table's data, as in any data table (Ariel, 2026-12-22). A `<caption>` that opens it
 is the table's caption ("Captions", above), so a table that loads a file may hold its caption and
 nothing else, and says nothing:
 
@@ -611,11 +624,11 @@ cell: "Table: words outside a cell are not shown: " and the words. These message
 table is read by Enscribe's own reader (#865's design).
 
 **A table with no format word and no rows** (no `<tr>`), such as one that holds only its caption while its rows are
-still to be written, is no table written in HTML, and no reader reads its words as rows. The page draws its caption and
-title over an empty table, with its number where it has one, as for any table. The words of its body, if it holds any,
-are shown as typed after it, and the run says so in the one sentence of words a tag does not read: "words — not read
+still to be written, is no table written in HTML, and no reader reads its text as rows. The page draws its caption and
+title over an empty table, with its number where it has one, as for any table. The text of its body, if it holds any,
+is shown as typed after it, and the run says so in the one sentence of text a tag does not read: "text — not read
 inside `<table>`; shown as typed. A `<table>` with no format word holds rows written in HTML (`<tr>`), and this one
-holds none." (`table:words-not-read`; #892; `principles.md`, "Words a tag does not read are shown as typed").
+holds none." (`table:text-not-read`; #892; `principles.md`, "Text a tag does not read is shown as typed").
 
 ## JATS mapping
 

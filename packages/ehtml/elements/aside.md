@@ -4,6 +4,11 @@ html_name: emd-aside
 category: block-prose
 id_prefix: box
 semantic_family: aside
+carries: [title, caption, label]
+body: text
+from: [written]
+shown: in-place
+series: box
 html_output:
   element: aside
   is_html_native: true
@@ -30,6 +35,7 @@ enscribe_attributes:
         The title at the top of the aside (the frameable title-top convention, #31);
         like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. `title="…"` and a <title> child are read alike
         (notes/specs/recursive-content-spec.md, "Attributes that are content").
+        It is retired (Ariel, 1 January 2027, 16:49: "asides can have titles and captions and labels", written as tags at the start of its text; reply 40-137; retired_spellings, below): read as the <title> tag with a run warning until 0.7.0.
     caption:
       summary: "The caption at the foot of the box, after its number when the box is numbered."
       role: content
@@ -38,6 +44,7 @@ enscribe_attributes:
         The caption at the foot of the aside (frameable caption-bottom convention,
         #31), with the "Box N." label folded in when numbered; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference.
         `caption="…"` and a <caption> child are read alike (notes/specs/recursive-content-spec.md, "Attributes that are content").
+        It is retired (Ariel, 1 January 2027, 16:49: "asides can have titles and captions and labels", written as tags at the start of its text; reply 40-137; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.
   booleans:
     numbered:
       summary: "Whether this box is numbered; with no flag, the document's `number-boxes` setting decides, then whether it has a label."
@@ -59,6 +66,13 @@ enscribe_attributes:
         Frameable surface (#31). **On by default for boxed prose** — the
         visual box is the point of a callout / sidebar. Use -border to
         suppress the outline.
+retired_spellings:
+  - written: title=
+    now: '<title>'
+    until: 0.7.0
+  - written: caption=
+    now: '<caption>'
+    until: 0.7.0
 content:
   shape:
     contains: [block, section]
@@ -84,6 +98,17 @@ shorthand_examples:
       <strong | emphasis> and inline references.
       >
     ehtml: '<aside class="frameable-border" data-aside-type="callout"><p>This is a multi-line callout.</p><p>It can contain multiple paragraphs and other content like <strong>emphasis</strong> and inline references.</p></aside>'
+  - source: |
+      <aside #box:why |
+      <title | Why the count changed>
+      <caption | From the 2019 survey.>
+      The herd was counted twice that year.
+      >
+    ehtml: '<aside class="frameable-border" id="box:why"><p class="title">Why the count changed</p><p>The herd was counted twice that year.</p><p class="caption"><box-label>Box 1.</box-label> From the 2019 survey.</p></aside>'
+    notes: |
+      A box's title and caption are tags that open its text, in either order:
+      the text after the bar is the box's content. A box shows neither unless
+      its author writes it. Its label numbers it ("Box 1.").
 interpreter_strategy: handler
 handler_module: ./handlers/aside.js
 ---

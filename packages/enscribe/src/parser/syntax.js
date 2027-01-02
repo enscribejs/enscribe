@@ -4,7 +4,7 @@
 
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
 import { factorySpace } from 'micromark-factory-space'
-import { makeHeldParagraph } from './held-paragraph.js'
+import { makeHeldParagraph, nextLineBlank } from './held-paragraph.js'
 import { SIGIL_TO_TAGNAME, TAGNAME_TO_SIGIL, FOOTNOTE_SIGN, ITEM_SIGNS, SHORTCUT_SIGNS, SHORTCUT_BRACES, longestSign } from '../core/tagname-sigil-map.js'
 import { FOOTNOTE_SIGIL_TAGNAME } from './from-markdown.js'
 import { VOID_ELEMENTS, HOLDS_NOTHING } from '../core/tag-forms.js'
@@ -703,10 +703,11 @@ function tagContent(effects, { close, eof, closer, context, start, block, ends }
 // tag ends at its closer or at the end of its input, never by declining. Two marks on the tag's
 // own token (a micromark token is an object; micromark's own `_tokenizer` and
 // `_isInFirstContentOfListItem` are such fields):
-//   _enscribeContent, _enscribeContentStart — the content has begun, and where. The held paragraph
-//     asks whether a tag is open (held-paragraph.js); an attribute section is not content.
-//   _enscribeUnclosed — the input ended before the closer. from-markdown.js makes the error
-//     without the grammar, and keeps the content for the always-render recovery.
+//   _enscribeContent, _enscribeContentStart — the content has begun, and where. A tag is open from its `<` (its token
+//     entered and not ended); before its content begins it is in its settings, which a blank line ends
+//     (held-paragraph.js, `stateOf`; #1152).
+//   _enscribeUnclosed — the input ended before the closer, in the content or in the settings (`settingsLeftOpen`).
+//     from-markdown.js makes the error without the grammar, and keeps the content for the always-render recovery.
 //   _enscribeKept — the tag's words are kept as written (code, mathematics, data: `keepsWordsAsWritten`), so nothing
 //     in them is a tag: a box's closing line inside such a tag, open at the start of a block, is its words
 //     (long-form-container.js, `flowOpen`; #984). Set on a sign, on Markdown's `$$`, on a tag over lines at the start of
@@ -1033,11 +1034,17 @@ function makeNamedTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
 
     /** @param {Code} code */
     function attrSection(code) {
-      if (code === null) return nok(code)
+      // An opener's settings run on to its `>`, over lines, as its text does (#1152; reply 104 to session 41). A blank line
+      // ends them: an author does not mean one inside them. In a line the paragraph ends there (held-paragraph.js), so the
+      // text the finder reads ends; an opener whose settings reach that end is left open (`settingsLeftOpen`). At the
+      // start of a block the finder declines at a blank line and at the end, and the paragraph's reading does the same.
+      if (code === null) return multiLine ? nok(code) : settingsLeftOpen(code)
       // Both positions: emit a lineEnding sibling and go on (see makeSigilTagTokenizer's body()). At block position the
       // settings' lines are those the containers around the tag go on to, as its words' are (tagContent, nonLazyLine): a
       // box's closing line is not a line of a tag opened in it (shorthand-syntax.md, "What is read is kept").
-      if (markdownLineEnding(code) && multiLine) return effects.check(nonLazyLine, (c) => lineEndingInRaw(effects, c, attrSection), nok)(code)
+      if (markdownLineEnding(code) && multiLine) {
+        return effects.check(nonLazyLine, (c) => effects.check(nextLineBlank, nok, (d) => lineEndingInRaw(effects, d, attrSection))(c), nok)(code)
+      }
       if (markdownLineEnding(code)) return lineEndingInRaw(effects, code, attrSection)
       if (code === GT) {
         effects.consume(code)
@@ -1077,6 +1084,18 @@ function makeNamedTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
       tagToken._enscribeUnclosed = true
       exitTag()
       return ok(code)
+    }
+
+    /**
+     * The end of the text in the settings, before the opener's `>`: the paragraph ended, at a blank line or at the end of
+     * what holds it. The opener is left open, and a blank line ended it, so the recovery reads the paragraph's lines
+     * again from its top-level block, with the opener marked (from-markdown.js; recover-unclosed-tags.js,
+     * `readAgainFromBlock`; shorthand-syntax.md, "An opener whose closer never comes").
+     * @param {Code} code
+     */
+    function settingsLeftOpen(code) {
+      tagToken._enscribeEndsAtBlankLine = true
+      return atEof(code)
     }
 
     /** @param {Code} code — char immediately after the closing `>` */

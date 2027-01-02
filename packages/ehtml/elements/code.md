@@ -3,6 +3,11 @@ semantic_role: code
 html_name: emd-code
 category: code
 semantic_family: notation
+carries: []
+body: embedded
+reader: code
+from: [written, data]
+shown: in-place
 html_output:
   element: code
   is_html_native: true

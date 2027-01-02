@@ -133,7 +133,7 @@ import { enscribeContentModel } from './plugins/content-model.js';
 import { enscribeHeadingAddresses } from './plugins/heading-addresses.js';
 import { smartTypography } from './smart-typography.js';
 
-import { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, contentAttributesOf, fenceLanguage, leadingChildOf, isBookDocType } from './plugins/normalize-to-canonical.js';
+import { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, contentAttributesOf, fenceLanguage, leadingChildrenOf, isBookDocType } from './plugins/normalize-to-canonical.js';
 import { enscribeTitleBlock } from './plugins/title-block.js';
 import { classifyDocType, titleBlockOf } from './lib/classify-doc-type.js';
 import { sourceConstructs } from './lib/source-constructs.js';
@@ -263,7 +263,8 @@ export { detectStrictMode, buildStrictOffProcessor, resolveAssemblyStrict } from
 export { INLINE_TAGNAMES, FLOW_TAGNAMES, BLOCK_SHOWING_TAGNAMES, showsParagraphBare, tagsShownBare, paragraphShowsBare, languageParser } from './lib/content-model.js';
 export { sourceConstructs } from './lib/source-constructs.js';   // the source's parts, for its colours (#815)
 export { readLinkTarget, contentAttributesOf, languageOf, wordsInField } from './plugins/normalize-to-canonical.js';   // the gate's own step: a link's first word is where it leads; the writer asks it too; a code's language, which the exporter asks (#17)
-export { leadingChildOf } from './plugins/normalize-to-canonical.js';   // the child a body may open with (an exhibit's <caption>); the writer asks it too
+export { leadingChildrenOf } from './plugins/normalize-to-canonical.js';   // the children a body may open with (an exhibit's <title> and <caption>); the writer asks it too
+export { retiredForm } from './lib/retired-spellings.js';   // whether a setting is a retired spelling: the writer asks it where it writes a body's child
 export { libraryErrorText } from './handlers/cite.js';   // the one sentence for a library that cannot be loaded: `enscribe import --emd` says it too   // #483: the tags that sit in a line of text, the parser handed them, and the tags that keep their one paragraph
 export { enscribeDocTypeResolve } from './plugins/doc-type.js';
 export { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, enscribeConfigDiscovery, enscribeArticleStructuring, enscribeBookStructuring, enscribeWebsiteStructuring, enscribeSiteMenuText, enscribeSectionNesting, enscribeNotes, enscribeNotePlacement, enscribeLibraryLoad, buildCitationIndex, enscribeNumbering, fillNumbering, numberSections, enscribeXrefResolution, enscribeCiteResolution, enscribeBibliography, enscribeTagHandler, createEnscribeTagHandler, parseCsv, csvField, parseTsv, isMarkdownTableFormat, formatScopedNumber };
@@ -785,8 +786,7 @@ export function enscribeRendering(options = {}) {
   // The gate is handed the inner parser (#478): it reads the rows of a tagged Markdown table,
   // `<table md>…</table>`, with the same parser that reads a bare pipe table in tag content.
   this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, readCellWords: makeCellWordsReader() });
-  // A <title> the author writes for the document stands in its title block, as the page shows it (title-block.js): after
-  // the gate, which has made each part a <book-part>.
+  // The title block's title, read after the gate (title-block.js); where a tag may stand the reader has said already.
   this.use(enscribeTitleBlock);
 
   // 2–4. Structural transformation.
@@ -1659,7 +1659,7 @@ export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
   // source back, so it keeps the tag as typed; the Pandoc export (#536) writes what the page shows.
   if (recover) recoverUnclosed(outerTree, topLevel, String(source));
   unified()
-    .use(remarkRecursiveContent, { processor: inner, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, contentAttributesOf, leadingChildOf, ...(recover ? { recover: recoverUnclosed } : {}) })
+    .use(remarkRecursiveContent, { processor: inner, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, contentAttributesOf, leadingChildrenOf, ...(recover ? { recover: recoverUnclosed } : {}) })
     .runSync(outerTree);
   // A Markdown table's cells, read as the render's reading reads them (step 1.1, enscribeMarkdownCells; #1077, #898).
   readMarkdownCells(outerTree, makeCellWordsReader(), file);

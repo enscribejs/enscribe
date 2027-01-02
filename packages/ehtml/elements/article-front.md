@@ -1,8 +1,12 @@
 ---
 semantic_role: article-front
 category: structural-regions
-source_position: top
+source_position: none
 semantic_family: structural-scaffolding
+carries: []
+body: text
+from: [written]
+shown: in-place
 authoring: generated
 html_output:
   element: article-front
@@ -48,6 +52,10 @@ Authors rarely write `<article-front>` directly. The typical authoring path uses
   </article-body>
 </article>
 ```
+
+## Written by an author
+
+Enscribe makes the `<article-front>` from the document's words, and an author does not write it: no place reads it (`source_position: none`; `shape-tokens.md`, "Where an element sits"). One written is shown as typed where it stands, the words after it are read where they stand, and the run says `article-front — not read; shown as typed. Enscribe makes <article-front> itself.` (kind `enscribe:not-read`; design-typed-in-the-reader-1, accepted in reply 111 to session 42). Before, it was read at the top of a file.
 
 ## See also
 

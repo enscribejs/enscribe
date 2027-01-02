@@ -2,7 +2,12 @@
 semantic_role: book-part-title
 category: metadata
 source_position: named
+counts_as: title
 semantic_family: declarations-and-metadata
+carries: []
+body: text
+from: [written]
+shown: in-place
 authoring: generated
 html_output:
   element: book-part-title

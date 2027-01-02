@@ -5,6 +5,11 @@ html_words: data
 category: storage-hosts
 source_position: named
 semantic_family: stores
+carries: []
+body: embedded
+reader: dataset
+from: [written, file]
+shown: not-shown
 html_output:
   element: dataset
   is_html_native: false

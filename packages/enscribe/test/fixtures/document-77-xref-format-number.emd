@@ -14,7 +14,8 @@ A reference prints the kind of its target and the target's number. When the sent
 
 <fig #fig:scatter src=chart.png | A scatter plot of the results.>
 
-<table #tab:data md caption="The data.">
+<table #tab:data md>
+<caption | The data.>
 | x | y |
 |---|---|
 | 1 | 2 |

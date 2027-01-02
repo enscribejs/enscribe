@@ -4,6 +4,12 @@ html_name: emd-minipage
 category: frameables
 id_prefix: mp
 semantic_family: exhibit
+carries: [title, caption, label]
+body: embedded
+reader: enscribe
+from: [written]
+shown: in-place
+series: minipage
 html_output:
   element: minipage
   is_html_native: false
@@ -35,6 +41,7 @@ enscribe_attributes:
         <caption> written first in the body, the box's own document after it (ruled 2026-12-22, #676). Either way it is
         carried beside the body and is not a part of the box's document. A minipage has one caption: with caption=
         written too, a <caption> that opens the body is not shown, and is flagged.
+        It is retired (Ariel, 1 January 2027, 09:47: "I'm going with losing the quoted forms"; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.
   booleans:
     numbered:
       summary: "Whether this minipage is numbered; with no flag, the document's `number-minipages` setting decides, then whether it has a label."
@@ -81,6 +88,10 @@ jats_counterpart:
     JATS <boxed-text> is the closest counterpart — a generic boxed, set-apart
     content block — matching <frame>. A numbered minipage wraps in <fig> at
     export. The sealed body's resolved eHTML is the boxed-text content.
+retired_spellings:
+  - written: caption=
+    now: '<caption>'
+    until: 0.7.0
 shorthand_examples:
   - source: '<minipage | Two panels side by side.>'
     ehtml: '<figure class="frameable-border"><p>Two panels side by side.</p></figure>'
@@ -91,7 +102,8 @@ shorthand_examples:
       for <minipage>, so the class appears automatically. The body renders as
       sealed eHTML.
   - source: |
-      <minipage #mp:compare caption="Side-by-side comparison" |
+      <minipage #mp:compare |
+      <caption | Side-by-side comparison>
       A figure here counts privately.
 
       <fig #fig:left src="left.png" | Left panel.>

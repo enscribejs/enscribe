@@ -6,6 +6,11 @@ html_counterparts:
 category: sections
 id_prefix: sec
 semantic_family: structural-scaffolding
+carries: [title, label]
+body: text
+from: [written, file]
+shown: in-place
+series: section
 html_output:
   element: sub-sub-section
   is_html_native: false

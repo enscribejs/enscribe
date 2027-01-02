@@ -8,7 +8,9 @@
 // numbered counter. Entries are keyed by id within a type; ids are either
 // author-provided or auto-generated as "${type}-${sequence}". A made id never
 // takes one the page holds (holdIds; #1146): it takes the next free name, as a
-// heading's address does (uniqueId).
+// heading's address does (uniqueId). The registry is the holder of the page's
+// ids, and every id Enscribe makes asks it (freeId; #1148): a target's, a note's
+// mark, a list's entry.
 //
 // Entry shape: { type, id, number, numbered, data, position }
 //   type     — the registry type string (e.g. "equation")
@@ -39,7 +41,7 @@ import { uniqueId } from '../interpreter/lib/slugs.js';
  * An id the author gives twice never reaches it: the walk of the heading addresses, before numbering, keeps the
  * first element's id and takes it off a later one (heading-addresses.js, markLaterIds; core/first-stands.js).
  *
- * @returns {object} registry with assign, holdIds, lookup, entries, findByLabel, numberRegistry, reset
+ * @returns {object} registry with assign, holdIds, freeId, lookup, entries, findByLabel, numberRegistry, reset
  */
 export function createRegistry() {
   // type → { sequence: number, entries: Map<id, entry> }
@@ -47,8 +49,10 @@ export function createRegistry() {
   // Cross-type label index: ids containing ":" → entry
   const labelIndex = new Map();
   // The ids the page holds, which a made id never takes: each the author wrote and each heading's address (holdIds),
-  // and each id given here.
+  // and each id given or made here.
   const held = new Set();
+  // A free name made from `name`: it, or it with -2, -3 (uniqueId), held from then on (#1148).
+  const freeId = (name) => uniqueId(name, held);
 
   function ensure(type) {
     if (!types.has(type)) {
@@ -79,7 +83,7 @@ export function createRegistry() {
       const t = ensure(type);
       t.sequence += 1;
       // An id the author wrote stands; a made one takes the next free name, so no entry takes another's place (#1146).
-      const id = providedId || uniqueId(`${type}-${t.sequence}`, held);
+      const id = providedId || freeId(`${type}-${t.sequence}`);
       held.add(id);
       const entry = { type, id, number: undefined, numbered, data, position: node?.position ?? null };
       t.entries.set(id, entry);
@@ -99,6 +103,16 @@ export function createRegistry() {
     holdIds(ids) {
       for (const id of ids) held.add(id);
     },
+
+    /**
+     * A free name made from `name`: `name`, or it with `-2`, `-3`, the first that no id the page holds has (the rule a
+     * heading's address follows, uniqueId), held from then on. Every id Enscribe makes asks it (#1148; interpreter.md
+     * §8.2): `assign`'s, a note's mark (note-placement.js) and a list's entry (bibliography.js).
+     *
+     * @param {string} name - the name wanted (`noteref-1`, `ref-lark2020`)
+     * @returns {string}
+     */
+    freeId,
 
     /**
      * Look up an entry by id within a type.
@@ -200,6 +214,7 @@ export function makeReadThroughRegistry(parent) {
   return {
     assign: (type, providedId, opts) => child.assign(type, providedId, opts),
     holdIds: (ids) => child.holdIds(ids),
+    freeId: (name) => child.freeId(name),
     lookup: (type, id) => child.lookup(type, id),
     entries: (type) => child.entries(type),
     numberRegistry: () => child.numberRegistry(),

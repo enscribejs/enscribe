@@ -85,7 +85,8 @@ function citeCompletionSource(context) {
 // referenced as `<xref @fig:elephant>`. Scrape every `#id` in the current editor text (same self-contained
 // approach as the bib-key source; a target defined outside the editor text is not offered). One pattern for
 // both `<cite @` and `<xref @`, not two.
-const XREF_KIND = {
+// Exported for the test of the vocabulary's tag fields (test/tag-fields.test.js), which holds it to them.
+export const XREF_KIND = {
   fig: 'figure', sec: 'section', eqn: 'equation', eq: 'equation', tab: 'table', tbl: 'table', lst: 'listing',
   thm: 'theorem', lem: 'lemma', cor: 'corollary', def: 'definition', rem: 'remark', note: 'note',
   mp: 'minipage', term: 'term', music: 'music',

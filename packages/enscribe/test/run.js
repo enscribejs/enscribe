@@ -139,6 +139,7 @@ import { run as runDslRegistry } from './dsl-registry.test.js';
 import { run as runHostAcceptSets } from './lib/host-accept-sets.test.js';
 import { run as runMathEnvironments } from './math-environments.test.js';
 import { run as runIdPrefix } from './id-prefix.test.js';
+import { run as runTagFields } from './tag-fields.test.js';
 import { run as runHtmlNames } from './html-names.test.js';
 import { run as runShorthandExpansions } from './lib/shorthand-expansions.test.js';
 import { run as runSpellings } from './spellings.test.js';
@@ -279,6 +280,7 @@ const suites = [
   ['lib/host-accept-sets',         runHostAcceptSets],
   ['math-environments',            runMathEnvironments],
   ['id-prefix',                    runIdPrefix],
+  ['tag-fields',                   runTagFields],   // the vocabulary's tag fields against every list of tag names typed by hand
   ['html-names',                   runHtmlNames],
   ['lib/shorthand-expansions',     runShorthandExpansions],
   ['spellings',                    runSpellings],      // a row for every second spelling the vocabulary and the gate hold

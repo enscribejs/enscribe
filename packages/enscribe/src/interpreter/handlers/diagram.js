@@ -69,7 +69,8 @@ function makeEngineHandler(engine) {
 }
 
 // engine (format word) → render handler. Mirrors the diagram host's accept-set.
-const ENGINE_HANDLERS = {
+// Exported for the test of the vocabulary's tag fields (test/tag-fields.test.js), which holds it to them.
+export const ENGINE_HANDLERS = {
   mermaid: makeEngineHandler('mermaid'),
   abc: makeEngineHandler('abc'),
 };

@@ -78,9 +78,10 @@ export function run() {
   console.log('PASS: unclosed-html — an escaped opener, one in a code span, a closed one and a lone < have no warning');
 
   // A tag whose quoted value closes and which lacks only its `>` is no HTML opener left open: it is an Enscribe opener
-  // whose settings reach the end of their paragraph, left open, shown as typed, and the run says so by the tags' own rule
-  // (#1152; replies 104 and 106 to session 41). Read here, not by `render`, whose rules the last check counts.
-  const advice = 'tag has no closing `>`, so it is shown as typed: write `\\<` or a space after the `<` where it is no tag';
+  // whose settings reach the end of their paragraph, left open with its page warning, and the run says so by the tags'
+  // own rule, and how a less-than sign is written (#1152; replies 104 and 108 to session 41). Read here, not by
+  // `render`, whose rules the last check counts.
+  const advice = 'tag has no closing `>`; a less-than sign is written `\\<` or `&lt;`';
   for (const [what, source, opener, shown] of [
     ['a quoted value that closes', 'Text <span title="x" and more\n', '1:6 <span', 'Text &#x3C;span title='],
     ['a quoted value that closes after emphasis', 'Use <a title="x *em* y" words.\n', '1:5 <a', 'Use &#x3C;a title='],
@@ -88,9 +89,9 @@ export function run() {
     const file = buildEnscribePipeline({ embedResources: false }).processSync(new VFile({ path: '/tmp/unclosed-html.emd', value: source }));
     assert.deepEqual(file.messages.map((m) => `${m.line}:${m.column} ${m.reason}`), [`${opener} — ${advice}`], `${what}: the warning of an opener left open`);
     assert.deepEqual(file.messages.map((m) => m.ruleId), ['tag-error'], `${what}: by the tags' rule`);
-    assert.ok(String(file).includes(shown) && !String(file).includes('tag-error'), `${what}: shown as typed, no flag on the page`);
+    assert.ok(String(file).includes('tag-error') && !String(file).includes(shown), `${what}: its page warning where it opens`);
   }
-  console.log('PASS: unclosed-html — a tag that lacks only its `>` is an Enscribe opener left open, shown as typed, with its warning');
+  console.log('PASS: unclosed-html — a tag that lacks only its `>` is an Enscribe opener left open, with its page warning and the run\'s');
 
   // The opener is words of the page for every step that reads words: a heading keeps its characters in its address.
   {

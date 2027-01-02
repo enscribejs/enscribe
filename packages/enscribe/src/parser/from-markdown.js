@@ -30,6 +30,9 @@ import { getContentHandler } from '../core/dsl-registry.js'
 import { defaultEnscribeTagAttrs } from '../interpreter/lib/default-tag-attrs.js'
 import { textAfterOpener } from '../core/code-block-text.js'
 import { placeAt, endAt, placesFrom, placesOfWords } from '../core/content-places.js'
+import { typedParagraphNode, holdsTypedText } from '../core/as-typed.js'
+import { WORDS_NOT_READ_RULE } from '../core/words-not-read.js'
+import { textNotReadWords } from './reader-states.js'
 
 /**
  * The tag the `<^ …>` footnote sigil means (#416): the one statement of that mapping. The desugar
@@ -55,9 +58,12 @@ const MDAST_CAN_CONTAIN_EOLS = new Set([
 ])
 
 /**
+ * @param {{ places?: import('./reader-states.js').ReaderPlaces|null }} [options] - the vocabulary's facts, which the
+ *   syntax is handed too: the reader asks them which tags keep their text as typed but for what they take (`takesOnly`;
+ *   keepTextAsTyped). With none, every tag keeps its text as content.
  * @returns {import('mdast-util-from-markdown').Extension}
  */
-export function enscribeFromMarkdown() {
+export function enscribeFromMarkdown({ places = null } = {}) {
   return {
     enter: {
       enscribeItem: enterEnscribeItem,
@@ -79,12 +85,12 @@ export function enscribeFromMarkdown() {
     exit: {
       enscribeItemPrefix: exitEnscribeItemPrefix,
       enscribeItem: exitEnscribeItem,
-      enscribeTag: exitEnscribeTag,
+      enscribeTag(token) { exitEnscribeTag.call(this, token, places) },
       enscribeTagRaw: exitEnscribeTagRaw,
       enscribeLongFormOpen: exitEnscribeLongFormOpen,
       enscribeLongFormContent: exitEnscribeLongFormContent,
       enscribeLongFormClose: exitEnscribeLongFormClose,
-      enscribeLongFormTag: exitEnscribeLongFormTag,
+      enscribeLongFormTag(token) { exitEnscribeLongFormTag.call(this, token, places) },
       enscribeClosingLine: exitEnscribeClosingLine,
       enscribeTypedTag: exitEnscribeTypedTag,
       // Capture line endings inside tags. The syntax.js tokenizer emits explicit
@@ -203,7 +209,7 @@ function exitEnscribeTagRaw(token) {
   node._pieces.push({ text: this.sliceSerialize(token), start: token.start, end: token.end })
 }
 
-function exitEnscribeTag(token) {
+function exitEnscribeTag(token, places) {
   const node = this.stack[this.stack.length - 1]
   // Serialize the entire span of the enscribeTag outer token: what the grammar
   // reads. This span runs from `<` to just after `>` and includes embedded
@@ -359,6 +365,7 @@ function exitEnscribeTag(token) {
   // its words between (its pieces are theirs), and the tag keeps the children that reading made (keepReadWords).
   if (token._enscribeWordsRead) {
     keepReadWords(this, node, token, pieces)
+    keepTextAsTyped(this, node, token, places)
     this.exit(token)
     return
   }
@@ -926,7 +933,7 @@ export const NO_CLOSING_TAG = 'long-form tag has no closing tag'
 /** The run's words for a named tag whose `>` never came, shown as typed (recover-unclosed-tags.js, `shownFor`; #1152). */
 export const NO_CLOSING_GT = 'tag has no closing `>`, so it is shown as typed: write `\\<` or a space after the `<` where it is no tag'
 
-function exitEnscribeLongFormTag(token) {
+function exitEnscribeLongFormTag(token, places) {
   const node = this.stack[this.stack.length - 1]
   // A long form in a line whose words the one reading read keeps the children it made of them (words-as-content.js).
   if (node._words) {
@@ -940,6 +947,7 @@ function exitEnscribeLongFormTag(token) {
   // minipage's) gives them as a string too.
   if (node._container && node.contentHandler === 'default' && node.type === 'enscribeTag' && token._enscribeClosed === true) keepChildren(node, token)
   else if (node._container) containerWords(node, token)
+  keepTextAsTyped(this, node, token, places)
   // Content with nothing in it stands where it would begin.
   if (node.contentPlaces && !node.contentPlaces.length && !node.contentRead) node.contentPlaces.push({ at: 0, ...node._contentStart })
   if (!node._hasClose && node.type !== 'enscribeTagError') {
@@ -988,6 +996,53 @@ function keepRead(node, words, start) {
   node.isOpaqueContent = false
   node.contentRead = true
   if (start) Object.defineProperty(node, '_wordsStart', { value: start, configurable: true })
+}
+
+/**
+ * A tag that is not shown, and whose text no format's reader reads, keeps of its text what it takes (a `<data>`'s stores;
+ * a `<config>` takes none: ReaderPlaces.takesOnly) and the rest as typed (principles.md, "Text a tag does not read is
+ * shown as typed"; #1135). Each block of the rest the one reading made is its characters, cut here from the file's text,
+ * in a paragraph of a text marked shown as typed (core/as-typed.js); the first carries the one run warning, which the
+ * gate says (sayWarnings). The tag keeps them as its content, so `lift` and `lower` write the file as it was, and the
+ * page shows them where the tag stands (interpreter/plugins/text-not-taken.js). A block that holds a tag the reader
+ * showed as typed keeps it, with its own sentence, as the reader made it; a comment stays a comment.
+ */
+function keepTextAsTyped(context, node, token, places) {
+  if (node.type !== 'enscribeTag' || !node.contentRead || !Array.isArray(node.content)) return
+  const takes = places?.takesOnly?.(places.entry(node.tagname) ?? node.tagname)
+  if (!takes) return
+  const cut = charactersOf(context, token)
+  let warning = { words: textNotReadWords(places.entry(node.tagname) ?? node.tagname, takes), rule: WORDS_NOT_READ_RULE }
+  node.content = node.content.map((child) => {
+    if (child.type === 'enscribeTag' && takes.has(places.entry(child.tagname) ?? child.tagname)) return child
+    if (child.type === 'html' || holdsTypedText(child)) return child
+    const start = child.position?.start
+    const end = child.position?.end
+    if (typeof start?.offset !== 'number' || typeof end?.offset !== 'number') return child
+    const typed = typedParagraphNode(cut(start.offset, end.offset), child.position)
+    const shown = typed.children[0]
+    shown.position = { start: point(start), end: point(end) }
+    shown.constructs = [{ kind: 'shown-as-typed', start: point(start), end: point(end) }]
+    if (warning) shown.data.enscribeWarning = warning
+    warning = null
+    return typed
+  })
+}
+
+/**
+ * What cuts a tag's characters between two offsets of the file, as the file has them: a box's from its lines, as its own
+ * reading recorded them (long-form-container.js, wordsOf; its token spans no line after its first); a tag in a line from
+ * its token. Either stands at the top of a file, where no container's marks run down its lines.
+ * @returns {(from: number, to: number) => string}
+ */
+function charactersOf(context, token) {
+  if (token._enscribeWords) {
+    const lines = typeof token._enscribeWords === 'function' ? token._enscribeWords() : token._enscribeWords
+    return (from, to) => lines.map(({ text, start }) => text.slice(Math.max(0, from - start.offset), Math.max(0, to - start.offset))).join('')
+  }
+  const text = context.sliceSerialize(token)
+  const at = token.start.offset
+  return (from, to) => text.slice(from - at, to - at)
 }
 
 /**

@@ -6,6 +6,7 @@
 // the parser knows no tag by name.
 
 import { aOrAn } from '../core/a-or-an.js'
+import { wordsNotReadSentence } from '../core/words-not-read.js'
 
 /**
  * @typedef {object} ReaderPlaces
@@ -26,6 +27,9 @@ import { aOrAn } from '../core/a-or-an.js'
  * @property {(tag: string) => boolean} divides - whether a tag is a part of a document's outline, whose words follow it at
  *   the top of a file (a section, a book's part, a glossary)
  * @property {(holder: string) => boolean} holdsPages - whether a holder's words are pages (a website's menu)
+ * @property {(holder: string) => Set<string>|null} takesOnly - for a tag that is not shown and whose text no format's
+ *   reader reads (a `<config>`, a `<data>`), the tags it takes from its text; the reader keeps the rest of it as typed
+ *   (from-markdown.js, keepTextAsTyped). Null for every other tag
  */
 
 /**
@@ -191,6 +195,22 @@ export function notReadWords(why, name, places) {
     return `${name} — not read ${where}; shown as typed. ${subject} stands only in ${by.length === 1 ? `${aOrAn(by[0])} <${by[0]}>` : 'a tag that holds it'}.`
   }
   return `${name} — not read ${where}; shown as typed.`
+}
+
+/**
+ * The warning for text inside a tag that is not shown and takes only some tags from its text (a `<config>`, a `<data>`;
+ * ReaderPlaces.takesOnly): the one sentence of text a tag does not read (core/words-not-read.js), with what the tag
+ * takes instead. A tag that takes none is a tag of settings (traits.md, `body: none`).
+ * @param {string} holder - the tag's entry
+ * @param {Set<string>} takes - the tags it takes
+ * @returns {string}
+ */
+export function textNotReadWords(holder, takes) {
+  const subject = `${aOrAn(holder) === 'an' ? 'An' : 'A'} <${holder}>`
+  const names = [...takes].map((tag) => `<${tag}>`)
+  const instead = names.length === 0 ? `${subject} takes no text: its settings are written in its tag.`
+    : `${subject} holds only ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`}.`
+  return wordsNotReadSentence(holder, instead)
 }
 
 /** The warning for a closing tag that pairs with no opener. */

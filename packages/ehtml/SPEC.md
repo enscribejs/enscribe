@@ -135,6 +135,30 @@ counter with another kind share its prefix (`svg`, a diagram and a frame are fig
 this field to a key of that dictionary, every key to some element's field, and every
 element the engine numbers to having the field.
 
+### What a tag carries, what its body is, where its body comes from (`carries`, `body`, `reader`, `from`, `shown`, `series`)
+
+Every entry answers three questions, and two more where they apply (design-traits-1.md, accepted in reply 39-138;
+Ariel, 1 January 2027: "We are basically working out a better ontology of document elements"). The answers are
+defined once, in `packages/ehtml/traits.md`: the content tags each brings, the readers and their formats, and the
+table of numbered series. The build checks every entry's answers against that file.
+
+- `carries`: any of `title`, `caption`, `label`. A tag that carries all three is an **exhibit**. A statement's title is
+  its name, a section's is its own text, a glossary entry's is its term. `label` means that a reference can name the
+  tag by its id.
+- `body`: `text` (ordinary Enscribe writing, part of the page), `embedded` (a named format, handed whole to that
+  format's reader, Enscribe itself for a minipage), or `none` (nothing the author writes: a setting's tag, a list
+  Enscribe fills, a reference Enscribe words).
+- `reader`: for an embedded body, which reader reads it (`traits.md`, `readers`).
+- `from`: where the body comes from: `written` in the tag, a `file`, the `data` block. `computed` is held for later:
+  no entry takes it, and nothing reads it.
+- `shown`: `in-place`, `moved` (a note, the license, a menu's tags), or `not-shown` (a store, the settings).
+- `series`: for a tag that a number counts, its series in `traits.md`: the word its label shows, the word a reference
+  shows, its counter, its document setting and its id prefix.
+
+These fields state what the code does today. No code reads them yet: a test in the `enscribe` suite
+(`test/tag-fields.test.js`) holds each list of tag names the code types by hand to what the fields say, and names
+every difference.
+
 ### The name an author writes in HTML (the `html_name` field)
 
 An element an author writes declares `html_name`: the name it is written with in HTML, by hand or by

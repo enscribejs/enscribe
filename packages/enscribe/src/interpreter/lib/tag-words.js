@@ -12,7 +12,7 @@ import remarkParse from 'remark-parse';
 import { FLOW_TAGNAMES, INLINE_TAGNAMES, languageParser } from './content-model.js';
 import { buildStrictOffProcessor } from './strict-mode.js';
 import { recoverUnclosed } from '../plugins/recover-unclosed-tags.js';
-import { contentAttributesOf, leadingChildOf } from '../plugins/normalize-to-canonical.js';
+import { contentAttributesOf, leadingChildrenOf } from '../plugins/normalize-to-canonical.js';
 
 /**
  * The inner reader: what reads a tag's words again (remarkRecursiveContent), and a tagged Markdown table's rows (the
@@ -42,6 +42,6 @@ export function tagWordsOptions() {
     inlineTags: INLINE_TAGNAMES,
     recover: recoverUnclosed,
     contentAttributesOf,
-    leadingChildOf,
+    leadingChildrenOf,
   };
 }

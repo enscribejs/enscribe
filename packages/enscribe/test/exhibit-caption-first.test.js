@@ -14,7 +14,7 @@
 
 import assert from 'node:assert/strict';
 import { VFile } from 'vfile';
-import { buildEnscribePipeline, leadingChildOf } from '../src/interpreter/index.js';
+import { buildEnscribePipeline, leadingChildrenOf } from '../src/interpreter/index.js';
 
 const HEAD = '<meta type=article>\n<title | Captions>\n</meta>\n\n';
 const EXHIBIT_LINE = 5;   // the first line after HEAD
@@ -36,21 +36,22 @@ const test = (name, fn) => CASES.push([name, fn]);
 
 // ── The hook names the child for every exhibit and every statement (rule A, reply 40-132) ─────────────────────
 
-test('the hook names <caption> for every exhibit, whatever its body, a shorthand under its own name, and <name> for every statement', () => {
+test('the hook names <title> and <caption> for every exhibit, a box and a shorthand under its own name too, and <name> for every statement', () => {
   const tag = (tagname, content = '\nx\n', positional = []) => ({ type: 'enscribeTag', tagname, positional, content });
-  for (const tagname of ['table', 'csv', 'tsv', 'svg', 'diagram', 'mermaid', 'abc', 'minipage', 'fig', 'figure', 'frame']) {
-    assert.equal(leadingChildOf(tag(tagname)), 'caption', tagname);
+  // An aside is an exhibit (reply 40-137: "asides can have titles and captions and labels").
+  for (const tagname of ['table', 'csv', 'tsv', 'svg', 'diagram', 'mermaid', 'abc', 'minipage', 'fig', 'figure', 'frame', 'aside']) {
+    assert.deepEqual(leadingChildrenOf(tag(tagname)), ['title', 'caption'], tagname);
   }
   for (const tagname of ['theorem', 'lemma', 'corollary', 'proposition', 'definition', 'example', 'proof', 'remark']) {
-    assert.equal(leadingChildOf(tag(tagname)), 'name', tagname);
+    assert.deepEqual(leadingChildrenOf(tag(tagname)), ['name'], tagname);
   }
   // A table with no format word, no rows written in HTML and no src= (reply 11: #668's flag still reached it).
-  assert.equal(leadingChildOf(tag('table', '\n<caption | Only a caption>\n')), 'caption', 'a table with nothing else');
+  assert.deepEqual(leadingChildrenOf(tag('table', '\n<caption | Only a caption>\n')), ['title', 'caption'], 'a table with nothing else');
 });
 
-test('the hook names nothing for an aside, a caption itself, or a tag that is no exhibit and no statement', () => {
-  for (const tagname of ['aside', 'caption', 'name', 'title', 'p', 'dataset', 'code-block']) {
-    assert.equal(leadingChildOf({ type: 'enscribeTag', tagname, positional: [], content: '\nx\n' }), null, tagname);
+test('the hook names nothing for a caption, a title or a name itself, or a tag that is no exhibit and no statement', () => {
+  for (const tagname of ['caption', 'name', 'title', 'p', 'dataset', 'code-block']) {
+    assert.deepEqual(leadingChildrenOf({ type: 'enscribeTag', tagname, positional: [], content: '\nx\n' }), [], tagname);
   }
 });
 

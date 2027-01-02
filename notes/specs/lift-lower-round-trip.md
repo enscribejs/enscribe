@@ -31,10 +31,10 @@ A caption, a title and a name are content in the tree, whichever spelling the au
 (`recursive-content-spec.md`, "Attributes that are content"). `lift` writes one that stands in a
 body that is content as the child of its name (`<caption | …>`, `<title | …>`, `<name | …>`), its
 markup as written. One carried beside a body kept as written (a table's data, a drawing, a
-diagram, a minipage) is written where the reading takes it from: a caption first in the body, as
-the `<caption>` it is, written as any tag is (`<caption | …>` where it is one line), with the rest
-of the body after it as it was read, since its attribute, `caption=`, is a retired spelling (reply
-40-128), and an
+diagram, a minipage) is written where the reading takes it from where its attribute is a retired
+spelling by the field: a caption first in the body, as the `<caption>` it is, written as any tag is
+(`<caption | …>` where it is one line), with the rest of the body after it as it was read, since
+its attribute, `caption=`, is a retired spelling (reply 40-128), and an
 exhibit's body is read as opening with its caption in every form (`recursive-content-spec.md`, "A
 child that opens the text"); a title as its attribute, its content written as text and quoted, so
 that it reads back through both readings (`escape-rules-spec.md`, "Escapes in attributes"). The one

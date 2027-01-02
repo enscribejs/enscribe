@@ -3305,6 +3305,28 @@ const _diagram = Object.freeze({
         },
       },
     },
+    "shorthand_expansions": [
+      {
+        "shorthand": "mermaid",
+        "expands_to": {
+          "tagname": "diagram",
+          "positional": [
+            "mermaid",
+          ],
+        },
+        "notes": "`<mermaid>` is `<diagram mermaid>`: a loadable shorthand of the diagram host. The gate registers it from this list\n(spellings-as-data; design-traits-1.md, step 2).\n",
+      },
+      {
+        "shorthand": "abc",
+        "expands_to": {
+          "tagname": "diagram",
+          "positional": [
+            "abc",
+          ],
+        },
+        "notes": "`<abc>` is `<diagram abc>`: music written in ABC notation.\n",
+      },
+    ],
     "content": {
       "shape": {
         "contains": [
@@ -8396,6 +8418,28 @@ const _table = Object.freeze({
         },
       },
     },
+    "shorthand_expansions": [
+      {
+        "shorthand": "csv",
+        "expands_to": {
+          "tagname": "table",
+          "positional": [
+            "csv",
+          ],
+        },
+        "notes": "`<csv>` is `<table csv>`: a loadable shorthand of the table host, whose rows are comma-separated values. The gate\nregisters it from this list (spellings-as-data; design-traits-1.md, step 2).\n",
+      },
+      {
+        "shorthand": "tsv",
+        "expands_to": {
+          "tagname": "table",
+          "positional": [
+            "tsv",
+          ],
+        },
+        "notes": "`<tsv>` is `<table tsv>`: rows of tab-separated values.\n",
+      },
+    ],
     "content": {
       "shape": {
         "contains": [

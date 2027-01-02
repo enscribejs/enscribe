@@ -41,6 +41,7 @@
 // fillNumbering(file) (exported):
 //   - Reads enscribeNumberingPending and sets node.computedNumber from entry.number
 
+import { TRAITS } from '@enscribejs/ehtml';
 import { ensureRegistry } from '../../core/registry.js';
 import { discover } from '../../core/walkers/discover.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
@@ -122,19 +123,14 @@ export const NUMBERED_TAGNAMES = new Map([
   ['minipage', 'minipage'],
 ]);
 
-// Maps registry type to its document-level setting (true | false). Exported
-// (with NUMBERED_TAGNAMES) so the tests over the numbering keys iterate this table rather than
-// a list typed again.
-export const CONFIG_KEY = Object.freeze({
-  equation: 'number-equations',
-  figure: 'number-figures',
-  table: 'number-tables',
-  theorem: 'number-theorems',
-  definition: 'number-definitions',
-  example: 'number-examples',
-  box: 'number-boxes',
-  minipage: 'number-minipages',  // #115: <minipage> own counter setting
-});
+// Maps a counter to its document-level setting (true | false), read from the vocabulary's numbered series (traits.md,
+// `series`: each series' counter and setting; design-traits-1.md, step 2): a counter that several series share
+// (`theorem`) has their one setting. A series with no setting (a note, a remark, a proof) or no counter (a listing, a
+// section) gives none. Exported (with NUMBERED_TAGNAMES) so the tests over the numbering keys iterate this table rather
+// than a list typed again.
+export const CONFIG_KEY = Object.freeze(Object.fromEntries(
+  Object.values(TRAITS.series).filter(({ counter, setting }) => counter && setting).map(({ counter, setting }) => [counter, setting]),
+));
 
 // SECTION_TAGNAMES (the three section depths, registered for cross-reference
 // lookup — AUD-09) is the single source of truth in lib/section-kinds.js.

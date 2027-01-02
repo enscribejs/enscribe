@@ -592,7 +592,7 @@ words of list-title-titled, design-list-title-2.md, point 2).
 | Key | Consumed by | Effect |
 |-----|-------------|--------|
 | `citation-style` | `buildCitationIndex` | CSL style for citation formatting: a style citation-js has, or a CSL file's path or web address (default: `apa`, the style citation-js shows when no style is named) |
-| `number-equations`, `number-figures`, … (one key per numbered kind; `CONFIG_KEY` in `numbering.js`) | `enscribeNumbering` | Which elements of that kind are numbered: `true`, every one; `false`, none; with no setting, those with an id (§3.7, the one rule) |
+| `number-equations`, `number-figures`, … (one key per numbered kind; `CONFIG_KEY` in `numbering.js`, read from the series of `traits.md`) | `enscribeNumbering` | Which elements of that kind are numbered: `true`, every one; `false`, none; with no setting, those with an id (§3.7, the one rule) |
 | `number-sections` | `numberSections` | Turn section numbering on/off (#57; its default: `toc-and-numbering.md`, "Defaults") |
 | `xref-prefix-{prefix}` | `enscribeXrefResolution` | Custom display word for the link's words of a cross-reference (e.g., `xref-prefix-eqn=Eq.`) |
 
@@ -1523,7 +1523,8 @@ runs.
 
 **Numbered kinds and their settings.** `NUMBERED_TAGNAMES` maps each numbered
 tagname to its registry type, and `CONFIG_KEY` maps each registry type to its
-document setting (`number-equations`, `number-figures`, …). Tagnames that share a
+document setting (`number-equations`, `number-figures`, …), read from the vocabulary's numbered series
+(`packages/ehtml/traits.md`, `series`: each series' counter and setting). Tagnames that share a
 registry type share its counter and its setting: `lemma`, `corollary` and
 `proposition` follow `number-theorems`. (Every display is `display-math`, whatever
 its environment word, so all follow `number-equations`.) `remark` and `proof` have no
@@ -1566,7 +1567,8 @@ line carries a colon id (```` ```python #code:newton ````) lands in the
 id index as the sigil does. A code block with no id, in any spelling, is
 not referenceable (AUD-09, `notes/archive/audit-findings-2026-05.md`). Switching to numbered listings later requires
 flipping `numbered: false` to `numbered: true` here, adding `'code'` to
-`NUMBERED_TAGNAMES`, and adding a `CONFIG_KEY` entry for `'code'`.
+`NUMBERED_TAGNAMES`, and giving the series `listing` a counter and a setting in `traits.md`, from which `CONFIG_KEY`
+is read.
 
 **Glossary entry registration (#794):** a `<glossary-entry>` with an id is
 registered under registry type `glossary-entry` with `numbered: false`, so

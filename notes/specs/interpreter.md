@@ -810,9 +810,11 @@ restructured with its part.
 `<preface>` / `<foreword>` / `<introduction>` / `<conclusion>` /
 `<glossary>` / `<dedication>` to `<book-part book-part-type="...">`
 before this plugin runs — but only when the document is a book
-context (signaled by `<meta type=book>` at root). The book-context flag disambiguates `<glossary>` (which has
+context (signaled by `<meta type=book>` at root). The book context disambiguates `<glossary>` (which has
 two meanings: standalone vocab-glossary container in articles vs.
-appendix-shaped book-part in books).
+appendix-shaped book-part in books). The gate reads the kind of document once per run, from the run's file, and hands
+it to its rules with the run it already hands them (`run.kind`); nothing held for the whole module decides it, so a run
+of the gate inside another reads its own (cause 11 of review 4, `design-kind-in-the-run-1.md`).
 
 **Tree shape after this step (book document):**
 

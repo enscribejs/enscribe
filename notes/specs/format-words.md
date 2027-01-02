@@ -228,7 +228,9 @@ Three rules govern the shorthands:
 
 - **Positional — `<diagram mermaid>`** — the canonical, unambiguous qualified
   form. The host is the tagname, the language is the leading positional.
-- **Bare — `<mermaid>`** — the loadable shorthand, expanded at the gate.
+- **Bare — `<mermaid>`** — the loadable shorthand, expanded at the gate. The table's and the diagram's shorthands
+  (`<csv>`, `<tsv>`, `<mermaid>`, `<abc>`) are listed in their entries' `shorthand_expansions` (`table.md`, `diagram.md`),
+  and the gate registers them from there, so that a reader before the gate finds them in the vocabulary too.
 - **Scoping `:` — `<diagram:mermaid>` — reserved.** This is the disambiguator of
   last resort, held in reserve so the design is explicit about it. The
   reservation would lift only if (a) the shorthand namespace becomes genuinely

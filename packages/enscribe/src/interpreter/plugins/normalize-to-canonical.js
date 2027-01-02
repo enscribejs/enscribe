@@ -231,22 +231,17 @@ for (const shorthand of BOOK_PART_SHORTHANDS) {
   });
 }
 
-// DSL diagram family (slice 3): the retired `<mermaid>` / `<abc>` tags are
-// loadable shorthands of the `<diagram>` host — positional-injecting,
-// unconditional expansions (`<mermaid>` → `<diagram mermaid>`). Their vocab
-// entries were removed, so the shorthand names are no longer core-vocabulary
-// names and the reservation policy admits them. Adding a diagram engine here is
-// a one-line shorthand, not a vocabulary entry.
-shorthandRegistry.register('mermaid', { tagname: 'diagram', positional: ['mermaid'] });
-shorthandRegistry.register('abc', { tagname: 'diagram', positional: ['abc'] });
-
-// DSL table family (slice 3): the retired `<csv>` / `<tsv>` tags are loadable
-// shorthands of the `<table>` host (`<csv>` → `<table csv>`). The table host
-// already accepts the csv/tsv formats (slice 2 accept-set) and both ride the one
-// RFC-4180 parse path (#44). Their vocab entries were removed, so the names are
-// no longer core-vocabulary names and the reservation policy admits them.
-shorthandRegistry.register('csv', { tagname: 'table', positional: ['csv'] });
-shorthandRegistry.register('tsv', { tagname: 'table', positional: ['tsv'] });
+// The table's and the diagram's shorthands: `<csv>` and `<tsv>` are `<table csv>` and `<table tsv>`, `<mermaid>` and
+// `<abc>` are `<diagram mermaid>` and `<diagram abc>`. They are the vocabulary's (table.md and diagram.md,
+// `shorthand_expansions`), registered from there, so that a reader before the gate can find them in the vocabulary
+// too (spellings-as-data; design-traits-1.md, step 2). Each injects its format word and is unconditional; their own
+// entries were removed long ago, so the reservation policy admits them. Adding a diagram engine or a table format is
+// one shorthand in the entry, not a vocabulary entry.
+for (const host of ['table', 'diagram']) {
+  for (const { shorthand, expands_to: { tagname, positional } } of VOCABULARY[host].shorthand_expansions ?? []) {
+    shorthandRegistry.register(shorthand, { tagname, positional });
+  }
+}
 
 /**
  * Every tag name the gate reads as another tag, with what it reads it as: its aliases (`<figure>`, `<math>`) and its

@@ -137,6 +137,16 @@ enscribe_attributes:
       notes: |
         Optional semantic classification. It is meant for styling and for
         the JATS export, and neither writes it yet (#601).
+shorthand_expansions:
+  - shorthand: csv
+    expands_to: { tagname: table, positional: [csv] }
+    notes: |
+      `<csv>` is `<table csv>`: a loadable shorthand of the table host, whose rows are comma-separated values. The gate
+      registers it from this list (spellings-as-data; design-traits-1.md, step 2).
+  - shorthand: tsv
+    expands_to: { tagname: table, positional: [tsv] }
+    notes: |
+      `<tsv>` is `<table tsv>`: rows of tab-separated values.
 content:
   shape:
     contains: [opaque]

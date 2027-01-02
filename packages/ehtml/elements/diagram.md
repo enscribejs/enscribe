@@ -93,6 +93,16 @@ enscribe_attributes:
         `<mermaid>` and `<abc>` take it as diagrams (shorthand-syntax.md,
         "Boolean argument naming").
 
+shorthand_expansions:
+  - shorthand: mermaid
+    expands_to: { tagname: diagram, positional: [mermaid] }
+    notes: |
+      `<mermaid>` is `<diagram mermaid>`: a loadable shorthand of the diagram host. The gate registers it from this list
+      (spellings-as-data; design-traits-1.md, step 2).
+  - shorthand: abc
+    expands_to: { tagname: diagram, positional: [abc] }
+    notes: |
+      `<abc>` is `<diagram abc>`: music written in ABC notation.
 content:
   shape:
     contains: [opaque]

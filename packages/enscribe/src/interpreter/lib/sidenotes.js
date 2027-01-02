@@ -25,6 +25,7 @@
 // Off (default 'bottom') this is never called → byte-identical output.
 
 import { ensurePageLayout } from './page-layout.js';   // the page's layout (notes/specs/page-columns.md)
+import { settingAt } from './config-helpers.js';
 
 const el = (tagName, properties, children) => ({ type: 'element', tagName, properties, children });
 
@@ -98,18 +99,18 @@ function withoutWayBack(content) {
 }
 
 /**
- * Whether a note stands in the margin (#333; note.md, "Document-level note-position"): a margin note
- * (`position=margin`) does; with the document's `note-position=margin` (`all`) every other note does too, but one that
- * says its own place (`position=end` or `position=foot`, `keepsPlace`), which keeps it, since a tag's own setting wins
- * over its document's. The one rule: the page's margin step (collectNotes) and a book's pages (isMarginBook,
- * render-chapter.js) ask it, of a note's list item.
+ * Whether a note stands in the margin (#333; note.md, "Document-level note-position"): where its `note-position` is
+ * `margin`, asked of the one reader (settingAt) with the note's own settings, its place (the note step,
+ * makeNoteListItem). So the run's `note-position` comes first, then the note's own place (`position=margin`; `end` and
+ * `foot` are `bottom`), then its document's (master-document.md, "One order, the command line first"). The one rule: the
+ * page's margin step (collectNotes) and a book's pages (isMarginBook, render-chapter.js) ask it, of a note's list item.
  *
- * @param {{ sidenote?: boolean, keepsPlace?: boolean }} item - the note's list item: a margin note; a note that says its own place
- * @param {boolean} all - the document's notes stand in the margin (note-position=margin)
+ * @param {Record<string, *>|null|undefined} ownSettings - the note's own settings, from its list item
+ * @param {import('vfile').VFile|{data?: object}|null|undefined} file - the run's file, which holds the settings
  * @returns {boolean}
  */
-export function goesToMargin({ sidenote, keepsPlace }, all) {
-  return sidenote === true || (all && keepsPlace !== true);
+export function goesToMargin(ownSettings, file) {
+  return settingAt(file, 'note-position', ownSettings) === 'margin';
 }
 
 /**
@@ -117,14 +118,14 @@ export function goesToMargin({ sidenote, keepsPlace }, all) {
  * is the <li>'s children without the way back to the text and the space before it
  * (withoutWayBack), which have no place in the margin copy.
  */
-function collectNotes(node, entries, all, warn) {
+function collectNotes(node, entries, file, warn) {
   if (node.type === 'element' && node.tagName === 'note-list') {
     for (const ol of node.children ?? []) {
       if (ol.type !== 'element' || ol.tagName !== 'ol') continue;
       for (const li of ol.children ?? []) {
         if (li.type !== 'element' || li.tagName !== 'li' || !li.properties?.id) continue;
         // Per-note margin (#333), by the one rule (goesToMargin).
-        if (!goesToMargin({ sidenote: hasClass(li, 'sidenote-fallback'), keepsPlace: li.data?.keepsPlace }, all)) continue;
+        if (!goesToMargin(li.data?.ownSettings, file)) continue;
         // The clone lives INSIDE the host paragraph, so it must be phrasing content: unwrap
         // the copied <p>s (see phrasingSafe). A body that STILL carries a p-closing block
         // after the unwrap (a list, a code block) cannot be
@@ -144,7 +145,7 @@ function collectNotes(node, entries, all, warn) {
     }
     return; // note-lists do not nest
   }
-  for (const c of node.children ?? []) collectNotes(c, entries, all, warn);
+  for (const c of node.children ?? []) collectNotes(c, entries, file, warn);
 }
 
 /**
@@ -195,21 +196,22 @@ export function markMarginLayout(hast) {
  * Relocate numbered-note content into the margin: inject a margin <span> beside
  * each marker. Returns true if any note was relocated.
  *
- * `all` selects the scope (#333): when true (document note-position=margin) every
- * numbered note is relocated but one that says its own place (position=end or foot); when false only the margin notes
- * (position=margin, flagged sidenote-fallback) are — so a per-note `<note position=margin>` lands in
- * the margin even on a default (bottom) document.
+ * Which notes are relocated is the one rule, goesToMargin, asked of each note with the run's `file` (#333): every note
+ * whose `note-position` is `margin`, by the run's setting, else the note's own place, else its document's. So a
+ * per-note `<note position=margin>` lands in the margin even on a default (bottom) document, and under the command
+ * line's `--note-position=margin` every numbered note does.
  *
  * Does NOT mark the layout — the caller calls markMarginLayout when this returns
  * true, establishing the shared margin column (#33 part 2 factored the marking out
  * of relocation).
  *
  * @param {import('hast').Root} hast
- * @param {{ all?: boolean }} [opts]
+ * @param {{ file?: import('vfile').VFile|{data?: object}|null, warn?: (words: string) => void }} [opts] - the run's
+ *   file, which holds the settings; where a note's words cannot be copied is said to `warn`
  * @returns {boolean} true if any note was relocated (false → nothing to relocate)
  */
-export function applySidenotes(hast, { all = false, warn } = {}) {
+export function applySidenotes(hast, { file = null, warn } = {}) {
   const entries = new Map();
-  collectNotes(hast, entries, all, warn);
+  collectNotes(hast, entries, file, warn);
   return entries.size > 0 && injectSpans(hast, entries);
 }

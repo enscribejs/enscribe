@@ -48,8 +48,9 @@ function makeEngineHandler(engine) {
     const pre = { type: 'element', tagName: 'pre', properties: wrapperProps, children: [{ type: 'text', value: source }] };
     // #19: the "See source" disclosure follows the diagram, and its figure when it has one, so that a figure's caption
     // is its last child (#894).
-    // `show-source` as the file the diagram is written in says it (readSettingBool; master-document.md, §<config>).
-    const shown = readSettingBool(opts?.file, 'show-source', node, false);
+    // `show-source`, through the one reader (readSettingBool; master-document.md, §<config>): a diagram's tag has no
+    // setting of its own.
+    const shown = readSettingBool(opts?.file, 'show-source', null, false);
     const withSource = (block) => (shown ? { type: 'root', children: [block, buildSourceDisclosure(source)] } : block);
     // As a drawing: no <figure> when there is no caption, title or number, only the <pre>; otherwise the <pre> stands in
     // a <figure> with them, and keeps its id (#894; frameable.md, "Figure-wrapped members").

@@ -164,5 +164,5 @@ export default function remarkEnscribe(options = {}) {
   const reading = (data.enscribeReading ??= { holders: [] })
   data.micromarkExtensions.push(enscribeSyntax({ sigils: options.sigils !== false, inlineTags: options.inlineTags, displayDollars: options.displayDollars === true, places: options.places ?? null, reading }))
   data.micromarkExtensions.push({ disable: { null: [...MARKDOWN_LINK_CONSTRUCTS, ...MARKDOWN_DISPLAY_CONSTRUCTS] } })
-  data.fromMarkdownExtensions.push(enscribeFromMarkdown())
+  data.fromMarkdownExtensions.push(enscribeFromMarkdown({ places: options.places ?? null }))
 }

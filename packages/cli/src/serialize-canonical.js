@@ -180,7 +180,10 @@ function serializeBlock(node, previousSibling, where = PROSE) {
     // alone between blank lines is written as it was read.
     case 'paragraph':     return tagsShownBare(node)?.map((tag) => serializeTag(tag, /* block */ true, where)).join('\n')
       ?? serializeInline(node.children ?? [], where);
-    case 'text':          return writeText(node.value ?? '', where, '\n', '\n'); // stray top-level text
+    // A stray top-level text: a tag's one paragraph the reading unwrapped (recursive-content.js, applyContentModel) leaves
+    // its text where a block stands. A text shown as typed is written as the author typed it, as in a line (serializeInline):
+    // a tag the reader showed as typed alone in a `<config>`, or the text a `<config>` does not take (#1135).
+    case 'text':          return node.data?.shownAsTyped ? (node.value ?? '') : writeText(node.value ?? '', where, '\n', '\n');
     case 'thematicBreak': return '---';
     // A native blockquote is written by the tag writer, as the `<blockquote>` tag it reads
     // back as: one rule for both, so lift is idempotent by construction.

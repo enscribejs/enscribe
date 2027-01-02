@@ -139,6 +139,7 @@ import { classifyDocType, titleBlockOf } from './lib/classify-doc-type.js';
 import { sourceConstructs } from './lib/source-constructs.js';
 import { enscribeDocTypeResolve } from './plugins/doc-type.js';
 import { enscribeConfigDiscovery } from './plugins/config-discovery.js';
+import { enscribeTextNotTaken } from './plugins/text-not-taken.js';
 import { enscribeArticleStructuring } from './plugins/article-structuring.js';
 import { enscribeBookStructuring } from './plugins/book-structuring.js';
 import { enscribeWebsiteStructuring, enscribeSiteMenuText } from './plugins/website-structuring.js';
@@ -805,6 +806,10 @@ export function enscribeRendering(options = {}) {
   this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, readCellWords: makeCellWordsReader() });
   // The title block's title, read after the gate (title-block.js); where a tag may stand the reader has said already.
   this.use(enscribeTitleBlock);
+
+  // What a <config> or a <data> keeps as typed follows it, before structuring takes the tag out of the body
+  // (text-not-taken.js; #1135).
+  this.use(enscribeTextNotTaken);
 
   // 2–4. Structural transformation.
   this.use(enscribeConfigDiscovery);

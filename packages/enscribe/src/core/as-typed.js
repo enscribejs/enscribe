@@ -12,3 +12,10 @@
  */
 export const typedParagraphNode = (typed, position) =>
   ({ type: 'paragraph', children: [{ type: 'text', value: typed, data: { shownAsTyped: true } }], ...(position ? { position } : {}) });
+
+/**
+ * Whether a node holds a text marked shown as typed, or is one.
+ * @param {object} node
+ * @returns {boolean}
+ */
+export const holdsTypedText = (node) => Boolean(node?.data?.shownAsTyped) || (node?.children ?? []).some(holdsTypedText);

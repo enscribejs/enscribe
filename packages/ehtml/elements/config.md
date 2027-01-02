@@ -50,7 +50,9 @@ content:
   notes: |
     <config> takes no child-element content. Its authoring form is kwargs
     (the flat config register documented in the kwargs block above), and it
-    renders nothing. Written inside a book chapter it ends nothing: the
+    renders nothing. Text typed inside it is shown as typed where it stands,
+    after it, and the run says so once: "text — not read inside <config>"
+    (#1135; shorthand-syntax.md, "What each place reads"). Written inside a book chapter it ends nothing: the
     chapter goes on past it, as an article's section does (#578). Structured config is settled (#134)
     to be authored as a fenced DATA BLOCK inside <config> — a bounded
     data-language island (e.g. YAML), the same pattern <library> uses for

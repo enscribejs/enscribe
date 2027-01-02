@@ -271,7 +271,22 @@ export const READER_PLACES = Object.freeze({
   writtenAs: (tag) => VOCABULARY[tag]?.written_as ?? null,
   divides: (tag) => dividesTheOutline(tag),
   holdsPages: (holder) => VOCABULARY[holder]?.content?.becomes === 'pages',
+  takesOnly: (holder) => takesOnly(holder),
 });
+
+/**
+ * The tags a tag takes from its text, for a tag that is not shown and whose text no format's reader reads (`shown:
+ * not-shown`, a `body` that is not `embedded`): a `<config>` takes none, a `<data>` the stores its entry names. The
+ * reader keeps the rest of such a tag's text as typed, and the page shows it where the tag stands (principles.md, "Text
+ * a tag does not read is shown as typed"; #1135). Null for every other tag: its text is its content.
+ * @param {string} holder - an entry's name
+ * @returns {Set<string>|null}
+ */
+function takesOnly(holder) {
+  const spec = VOCABULARY[holder];
+  if (spec?.shown !== 'not-shown' || spec.body === 'embedded') return null;
+  return partsNamedBy(spec);
+}
 
 // ─── The content-model check (#571, #590) ────────────────────────────────────────────────────
 //

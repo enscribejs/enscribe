@@ -357,9 +357,10 @@ The rules that follow from it:
   (#695) and the text of a table with no format word and no rows (#892) are two such. The project manager's answer for
   group F of #958, in the plan Ariel was told of (reply 36-24): "One answer for all: the words are shown as typed, with
   the one sentence that they are not read there." The sentence says "text", what an author writes inside a tag, as
-  Ariel's words of 1 January have it (reply 36-35). *Not yet:* text typed inside a `<config>` or a `<data>` block is
-  not shown, and nothing says so (#1135). It is read where a tag's text over lines is read, which session 41's
-  `one-reading` (B) changed, so it is built with group A.
+  Ariel's words of 1 January have it (reply 36-35). Text typed inside a `<config>` or a `<data>` is another (#1135):
+  such a tag is not shown, and takes from its text only the tags its entry names, so the reader keeps the rest as
+  typed, where it has the file's text, and the page shows it where the tag stands; `lift` and `lower` write the file as
+  it was (reply 36-30; `shorthand-syntax.md`, "What each place reads").
 
 - **Something a tag may not hold → a page warning, and nothing refused.** A tag given content its declaration
   does not allow keeps it: the content still renders, with one page warning where the first such thing

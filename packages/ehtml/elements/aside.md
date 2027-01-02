@@ -101,9 +101,9 @@ shorthand_examples:
       >
     ehtml: '<aside class="frameable-border" id="box:why"><p class="title">Why the count changed</p><p>The herd was counted twice that year.</p><p class="caption"><box-label>Box 1.</box-label> From the 2019 survey.</p></aside>'
     notes: |
-      A box's title and caption are tags that open its text, in either order
-      (reply 40-137): the text after the bar is the box's content. A box shows
-      neither unless its author writes it. Its label numbers it ("Box 1.").
+      A box's title and caption are tags that open its text, in either order:
+      the text after the bar is the box's content. A box shows neither unless
+      its author writes it. Its label numbers it ("Box 1.").
 interpreter_strategy: handler
 handler_module: ./handlers/aside.js
 ---

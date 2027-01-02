@@ -583,10 +583,7 @@ export function run() {
     assert.deepEqual(tagged.node._parsedCells.flags, bare.node._parsedCells.flags, 'the tagged spelling carries the same flags');
     assert.equal(bare.node._parsedCells.rows[1].length, 3, 'the row keeps every cell (nothing is dropped)');
     for (const { messages } of [bare, tagged]) {
-      // The cell `<b ` ends in the tag's settings: an opener left open, shown as typed, whose own warning is said where
-      // its cell is read, in this step for the bare spelling and when the cell is drawn for `<table md>`, once in either
-      // run (#1152; reply 106 to session 41; table-cell-pipe.test.js). The table's own warnings: one per flagged row.
-      assert.deepEqual(messages.filter((m) => m.ruleId.startsWith('table:')).map((m) => m.ruleId), ['table:row-cell-count', 'table:row-cell-count'], 'one warning per flagged row');
+      assert.deepEqual(messages.map((m) => m.ruleId), ['table:row-cell-count', 'table:row-cell-count'], 'one warning per flagged row');
     }
     const clean = through('| A | B |\n|---|---|\n| 1 | 2 |');
     assert.ok(!('flags' in clean.node._parsedCells), 'a table whose rows fit carries no flags key');

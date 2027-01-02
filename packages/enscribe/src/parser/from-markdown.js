@@ -302,8 +302,10 @@ function exitEnscribeTag(token, places) {
   // An opener whose settings reached the end of their paragraph before its `>` (#1152; reply 104 to session 41): it is
   // left open, and a blank line ended it, so the recovery reads the paragraph's lines again from its top-level block
   // with that opener marked, as the document reads them without it (recover-unclosed-tags.js, `readAgainFromBlock`;
-  // shorthand-syntax.md, "An opener whose closer never comes"). The recovery shows its `<` and name as typed, and the
-  // run says so (`noClosingGt`; reply 106 to session 41).
+  // shorthand-syntax.md, "An opener whose closer never comes"). Its page warning stands where it opens, as every tag's
+  // that is never closed does, and the run's sentence says how a less-than sign is written (reply 108 to session 41:
+  // Ariel, "angle brackets need to be escaped with \ or as an html entity"). `leftInSettings`: the recovery reads the
+  // rest of its line after the warning where no block may stand (a heading, a table's cell).
   if (token._enscribeUnclosed && !token._enscribeContentStart && typeof token._enscribeName === 'string') {
     const record = recordOf(pieces)
     const opener = source.slice(0, 1 + token._enscribeName.length)
@@ -314,7 +316,7 @@ function exitEnscribeTag(token, places) {
     node.content = source.slice(opener.length)
     node.contentPlaces = placesFrom(record, opener.length)
     node.error = NO_CLOSING_GT
-    node.noClosingGt = true
+    node.leftInSettings = true
     if (token._enscribeEndsAtBlankLine) node.endsAtBlankLine = true
     this.exit(token)
     return
@@ -930,8 +932,8 @@ function exitEnscribeLongFormClose(token) {
 /** The error an opener left open carries: the words its warning says. The gate's flag for an opener with no closer
  *  says the same (#1096; normalize-to-canonical.js, `asLeftOpen`). */
 export const NO_CLOSING_TAG = 'long-form tag has no closing tag'
-/** The run's words for a named tag whose `>` never came, shown as typed (recover-unclosed-tags.js, `shownFor`; #1152). */
-export const NO_CLOSING_GT = 'tag has no closing `>`, so it is shown as typed: write `\\<` or a space after the `<` where it is no tag'
+/** The words for an opener whose settings never reached their `>` (#1152): what to write for a less-than sign (reply 108). */
+export const NO_CLOSING_GT = 'tag has no closing `>`; a less-than sign is written `\\<` or `&lt;`'
 
 function exitEnscribeLongFormTag(token, places) {
   const node = this.stack[this.stack.length - 1]

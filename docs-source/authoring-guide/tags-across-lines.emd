@@ -28,8 +28,8 @@ line of its own.
 
 An open tag holds its paragraph across a blank line too, so one tag can hold more
 than one paragraph. Its settings are the exception: a blank line ends them, and an
-opener left without its <`>`> is shown as typed, while the run says so. Here is a
-footnote of two paragraphs, written inside a sentence:
+opener left without its <`>`> shows a warning where it stands. Here is a footnote of
+two paragraphs, written inside a sentence:
 
 <``` #code:tal-blank enscribe |
 A claim.<note | The first paragraph of the note.
@@ -51,6 +51,17 @@ it has no number and no entry in the contents. A box, an <`<aside>`> or a
 A tag inside a block quote or a list item ends with it at the latest: a new list
 item, or a blank line without the quote's <`>`>, closes the container first. After a
 blank line, so does a line without the quote's <`>`> or the item's indentation.
+
+A <`<`> followed by a letter opens a tag, so a less-than sign before a letter is written
+with a backslash before it, or as its HTML entity:
+
+<``` #code:tal-less-than enscribe |
+We test whether a \<b, or a &lt;b.
+```>
+
+<minipage #mp:tal-less-than -numbered>
+We test whether a \<b, or a &lt;b.
+</minipage>
 
 <# Only a blank line starts a new paragraph #>
 

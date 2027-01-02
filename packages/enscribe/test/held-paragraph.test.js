@@ -92,8 +92,8 @@ const L = (...lines) => lines.join('\n') + '\n';
 // ─── An opener holds its lines from its `<` (#1152) ─────────────────────────────────────
 // A tag is open from its `<` to its closer, in its settings as in its text (reply 104 to session 41; shorthand-syntax.md,
 // "A tag holds its paragraph open"). A line that begins with the opener's `>` closes it, and starts no quotation; a blank
-// line ends the settings. An opener whose settings reach the paragraph's end is left open: shown as typed, the run says
-// so, and the lines are read again as the document reads them without it (reply 106 to session 41).
+// line ends the settings. An opener whose settings reach the paragraph's end is left open: its page warning where it
+// opens, the run says so, and the lines are read again as the document reads them without it (reply 108 to session 41).
 {
   for (const [src, want] of [
     [L('If x<y then', '> a quote'), ['paragraph']],                    // the `>` closes the opener
@@ -105,10 +105,10 @@ const L = (...lines) => lines.join('\n') + '\n';
     assert.deepEqual(types(parse(src)), want, `${JSON.stringify(src)}`);
   }
   assert.equal(body(L('Text <b', '   .wide', '> text</b> end.')), '<p>Text <b class="wide">text</b> end.</p>', 'the bold, whole');
-  // No `>` before the paragraph's end: `<y` as typed, and the list as the document reads it.
-  assert.equal(body(L('If x<y then', '- an item', '- another')), '<p>If x&#x3C;y then</p> <ul> <li>an item</li> <li>another</li> </ul>', 'the list comes back');
+  // No `>` before the paragraph's end: the page warning at `<y`, and the list as the document reads it.
+  assert.match(body(L('If x<y then', '- an item', '- another')), /^<p>If x<tag-error>[^]*<\/tag-error> then<\/p> <ul> <li>an item<\/li> <li>another<\/li> <\/ul>$/, 'the list comes back');
   assert.match(body(L('If x<y then', '- an item', '', 'Then <b | bold> text.')), /<\/ul> <p>Then <b>bold<\/b> text\.<\/p>$/, 'a blank line bounds what the opener takes');
-  console.log('PASS: an opener holds its lines from its `<`; a blank line ends its settings; left open, it is shown as typed and its lines are read again');
+  console.log('PASS: an opener holds its lines from its `<`; a blank line ends its settings; left open, it has its page warning and its lines are read again');
 }
 
 // ─── A line that begins with an Enscribe opener is never Markdown's HTML block ──────────
@@ -306,8 +306,7 @@ const L = (...lines) => lines.join('\n') + '\n';
   assert.deepEqual(types(parse(L('Plain line.', '| T<Tc | phase |', '|---|---|', '| 1 | solid |'))), ['paragraph', 'table'], '…after a paragraph line too');
   // `n<m` at a line's end opens a tag whose settings hold their lines (#1152): the next line's `|` begins its text, so the
   // paragraph holds the table's lines; with no `>` after them the tag is left open, and the recovery reads its text
-  // again as the document would: the page warning at `<m`, then the table (reply 104 to session 41). Its `>` never came
-  // after its bar, a case that keeps its flag until one rule shows every opener left open as typed (reply 106).
+  // again as the document would: the page warning at `<m`, then the table (replies 104 and 108 to session 41).
   const counts = L('See the counts for n<m', '| n | m |', '|---|---|', '| 1 | 2 |', '', 'After.');
   assert.deepEqual(types(parse(counts)), ['paragraph'], 'an opener at a line end holds the lines after it');
   assert.match(body(counts), /<tag-error>[^]*<\/tag-error><\/p> <table>[^]*<\/table> <p>After\.<\/p>$/, 'the page: the warning, then the table');

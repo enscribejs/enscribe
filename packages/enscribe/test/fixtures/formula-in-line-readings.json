@@ -236,9 +236,11 @@
  },
  "B13_quote_hash": {
   "source": "> Words <align>\n> a &= b \\\\\n> # c\n> </align> end.\n",
-  "reads": "changed by #967: a formula tag opened in a line holds its paragraph to its closer",
+  "reads": "changed by #967: a formula tag opened in a line holds its paragraph to its closer. The formula KaTeX cannot read is said, at its line (#548, group D of #958).",
   "page": "<article><article-body><blockquote><p>Words <display-math>{TEX:\\begin{aligned}a&#x26;=b\\\\#c\\end{aligned}}</display-math> end. </p></blockquote></article-body></article>",
-  "warnings": []
+  "warnings": [
+   "1:9 formula — KaTeX parse error: Expected & or \\\\ or \\cr or \\end at position 27: …ned}\na &= b \\\\\n#̲ c\n\\end{aligned…; the page shows what KaTeX could not read in the error colour."
+  ]
  },
  "B14_heading_closed": {
   "source": "# Title <math>x</math> end\n",

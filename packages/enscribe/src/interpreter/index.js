@@ -190,7 +190,7 @@ export { documentTokensCss } from './lib/document-tokens.js';
 // DSL render registry (internal): drives live-mode asset emission for external
 // DSLs (mermaid, abc). Distinct concern from @enscribejs/enscribe/core's vocabulary
 // registry imported immediately below.
-import { getRegisteredDsls, resolveDslMode } from './dsl/registry.js';
+import { getRegisteredDsls, resolveDslMode, dslCdnOnerror } from './dsl/registry.js';
 import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
@@ -395,23 +395,6 @@ function makeScriptElement(js) { return makeAssetElement('script', js); }
 function makeLinkElement(href) { return makeAssetElement('link', null, { href }); }
 function makeScriptSrcElement(src, onerror) { return makeAssetElement('script-src', null, { src, onerror }); }
 
-// #413 L6: the onerror handler a DSL's CDN <script src> carries in live-link mode. If the pinned CDN
-// fails to load (offline, blocked, CDN down, wrong pin), the library global never appears and the
-// diagrams cannot render. Always-renders → BOTH channels, from static bytes: (1) console.error names
-// the missing CDN library; (2) a visible family-style hint (⚠ role=alert enscribe-dsl-error, matched
-// by the name-agnostic family selector at default.css:469 — no new CSS) is inserted before each
-// [data-enscribe-dsl=<name>] source container, so an offline reader sees "this failed" above the
-// still-visible source. Unquoted attribute selector (the name is a safe identifier — mermaid/abc), so
-// the whole thing is single-quote-only and needs no nested double quotes.
-function dslCdnOnerror(name, cdnUrl) {
-  return `(function(n,u){console.error('enscribe: failed to load '+n+' from CDN '+u+'; diagrams will not render');`
-    + `var els=document.querySelectorAll('[data-enscribe-dsl='+n+']');`
-    + `for(var i=0;i<els.length;i++){var el=els[i];if(el.getAttribute('data-enscribe-dsl-error'))continue;`
-    + `el.setAttribute('data-enscribe-dsl-error','1');var h=document.createElement('div');`
-    + `h.className='enscribe-dsl-error';h.setAttribute('role','alert');`
-    + `h.textContent='⚠ '+n+' failed to load from its CDN — showing the source below';`
-    + `el.parentNode.insertBefore(h,el);}})('${name}','${cdnUrl}')`;
-}
 
 // #281/#450: clear a <config quiet> document's OWN vfile message stream. Called at
 // BOTH phase tails because messages are produced in two phases: the transform tail
@@ -992,7 +975,7 @@ export function enscribeRendering(options = {}) {
         // Fresh VFile per body, but seeded with a read-through view of the parent
         // registry (set BEFORE the sub-run so ensureRegistry reuses it). The
         // subrun flag turns on the no-external guard; the depth bounds nesting.
-        const childFile = {
+        const childFile = new VFile({
           data: {
             [ENSCRIBE_REGISTRY]: makeReadThroughRegistry(parentRegistry),
             // #411 (follow LaTeX): CITATIONS read through the seal. The box
@@ -1028,18 +1011,12 @@ export function enscribeRendering(options = {}) {
             // The box's run records its document's mode, as a part of a book put together does (resolveStrictMode).
             [ENSCRIBE_STRICT_ASSEMBLED]: mode,
           },
-        };
-        // The sub-run's diagnostics are DISCARDED by design — a sealed demo's messages belong to
-        // the demo, not the host build (childFile is a plain object; unified coerces it to a
-        // throwaway VFile whose .messages never reach the host stream). #427's optional debug-log
-        // of those dropped messages (so an unintentionally-broken demo isn't perfectly invisible)
-        // was DEFERRED: capturing them means turning this load-bearing minimal childFile into a
-        // real VFile and adding a cross-environment (node/browser) debug channel to the core
-        // interpreter — not the trivially-clean few-liner #427 gated it on. The box's error markers
-        // render as visible HTML regardless, so a broken demo still shows on the page. Its parser's
-        // error nodes are warned about when the host draws them (handlers/parser-errors.js, #512);
-        // a mark that one of the sub-run's own checks made, which warned on the sub-run's file, is
-        // drawn only (`warnedAs`), so its warning is lost with that file (#958, the minipage line).
+        });
+        // The box's run says what it meets on a file of its own, and its messages are the document's: each is given to
+        // the run's file after the box's run, with its place, which is the document's, since the box's words stand where
+        // the file has them (#524). So a mistake in a box is said on both channels, as anywhere (principles.md, "Always
+        // both channels"; #568, #583). Its parser's error nodes are said when the host draws them
+        // (handlers/parser-errors.js, #512), which the box's run does not do, so none is said twice.
         // The box's words, read as a document, stand where they stand in the file (#524). They are read as the box's
         // words: a document of its own, which also recognizes the tags the box names, its caption and its title
         // (shorthand-syntax.md, "What each place reads").
@@ -1054,6 +1031,9 @@ export function enscribeRendering(options = {}) {
           resolved = proc.runSync(body, childFile);
         } finally {
           reading?.holders.pop();
+        }
+        for (const message of childFile.messages) {
+          file?.message?.(message.reason, { place: message.place, ruleId: message.ruleId, source: message.source, ancestors: message.ancestors, cause: message.cause });
         }
         node.minipageResolved = projectMinipageBody(resolved);
         // The box's citations, in the box's citing order: the document takes them where the box stands (#763).

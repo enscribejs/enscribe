@@ -52,7 +52,7 @@ import { settingAt } from '../lib/config-helpers.js';
 function allLists(nodes, out = [], inCell = false) {
   for (const node of nodes ?? []) {
     if (!node || typeof node !== 'object') continue;
-    if (isEnscribeTag(node, 'bibliography')) out.push({ list: node, inCell });
+    if (isEnscribeTag(node, 'bibliography')) out.push({ list: node, inCell, within: nodes });
     for (const held of [node.content, node.children]) if (Array.isArray(held)) allLists(held, out, inCell);
     descendCarried(node, (cell) => allLists(cell, out, true));
   }
@@ -516,10 +516,14 @@ export function enscribeBibliography() {
     // A list in a table's cell is not filled either: a cell begins no block (#990), and a list is one (#1090; the rule on
     // rare combinations: a warning, not support).
     const boxed = allLists(tree.children).filter(({ list }) => !found.has(list));
-    for (const { list, inCell } of boxed) {
+    for (const { list, inCell, within } of boxed) {
       const where = markers.length ? '' : ` To show the list, write <bibliography /> outside the ${inCell ? 'table' : 'box'}.`;
-      if (inCell) file?.message?.(`bibliography: A list of references cannot stand in a table's cell, so the cell shows none.${where}`, list, 'bibliography:in-a-cell');
-      else file?.message?.(`bibliography: A list of references in a box is shown as an example, empty.${where}`, list, 'bibliography:in-a-box');
+      if (inCell) {
+        file?.message?.(`bibliography: A list of references cannot stand in a table's cell, so the cell shows none.${where}`, list, 'bibliography:in-a-cell');
+        // The cell shows a mark where the list was written, so the page says it too (principles.md, "Always both
+        // channels"; comment 19 of #958): the parser's error node, drawn `??…??` and said only above (`warnedAs`).
+        within.splice(within.indexOf(list), 1, { type: 'enscribeTagError', source: '<bibliography />', error: 'a list of references cannot stand in a table\'s cell; write it outside the table', warnedAs: 'bibliography:in-a-cell', position: list.position });
+      } else file?.message?.(`bibliography: A list of references in a box is shown as an example, empty.${where}`, list, 'bibliography:in-a-box');
     }
     // No list written (interpreter.md, "No list written"; reply 39-87): Enscribe adds none, in an article or a book. The
     // run warns once, at the first citation, unless a box's words said it already. Where no list of every work cited is

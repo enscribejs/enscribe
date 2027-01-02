@@ -98,9 +98,7 @@ Compiles to eHTML <`<config>`>.
 <config citation-style=vancouver number-sections=true />
 </code>
 
-<minipage #mp:ag-config-1 -numbered>
-<config citation-style=vancouver number-sections=true />
-</minipage>
+<i | (Rendered preview omitted — a box does not read a <`<config>`>: a box takes its page's settings, and its own numbering settings are written on its tag, as in <`<minipage +number-sections>`>.)>
 
 <i | The authoring form for \<config\> is kwargs. Settings are read at the
 discovery pass into the configuration registry; the element itself

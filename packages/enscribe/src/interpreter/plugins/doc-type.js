@@ -17,6 +17,9 @@
 import { classifyDocType, DOC_TYPES, DEFAULT_DOC_TYPE } from '../lib/classify-doc-type.js';
 import { ENSCRIBE_DOC_TYPE } from '../../core/file-data-keys.js';
 
+/** The run warning of an unknown document type, which the page's mark says it carries. */
+const UNKNOWN_TYPE_RULE = 'doc-type-resolve:unknown-type';
+
 // The classification RULE (find `<meta>`, read `type`, validate against the vocab-declared set, fall
 // back to the default) + the declared set / default now live in the ONE shared home,
 // classify-doc-type.js (1-C from #316), which every other site uses too. This plugin keeps the two
@@ -40,8 +43,14 @@ export function enscribeDocTypeResolve() {
         `${written}: unknown document type — expected one of: ` +
           `${[...DOC_TYPES].join(', ')}. Rendering as ${DEFAULT_DOC_TYPE}.`,
         metaNode,
-        'doc-type-resolve:unknown-type',
+        UNKNOWN_TYPE_RULE,
       );
+      // A document's type is no setting: a mistyped one is a mistake in the content, and owes both channels
+      // (principles.md, "A bad setting is warned about only"; #586). The page's mark stands first in its text, after the
+      // <meta>, in the parser's error node, drawn `??…??` and said only above (`warnedAs`).
+      const at = tree.children.indexOf(metaNode);
+      const mark = { type: 'enscribeTagError', source: written, error: `unknown document type — rendered as ${DEFAULT_DOC_TYPE === 'article' ? 'an' : 'a'} ${DEFAULT_DOC_TYPE}; a document's type is one of ${[...DOC_TYPES].join(', ')}`, warnedAs: UNKNOWN_TYPE_RULE };
+      tree.children.splice(at + 1, 0, { type: 'paragraph', children: [mark] });
     }
     if (file?.data) file.data[ENSCRIBE_DOC_TYPE] = type;
     // (#300/#299 slice 1) The page-slug is no longer exposed here: the dead `ENSCRIBE_PAGE_SLUG`

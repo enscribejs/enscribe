@@ -8484,7 +8484,7 @@ const _table = Object.freeze({
         "notes": "A table of data takes its caption from a <caption> written first in\nits body, the rows after it; so does a Markdown table (ruled\n2026-12-22, #676). The caption is content, as every caption is.\n`caption=` works too, and a table has one caption.\n",
       },
       {
-        "source": "<table #revenue type=results>\n  <caption | Quarterly revenue>\n  <tr><th>Quarter</th><th>Revenue</th></tr>\n  <tr><td>Q1</td><td>$100M</td></tr>\n  <tr><td>Q2</td><td>$120M</td></tr>\n</table>\n",
+        "source": "<table #revenue>\n  <caption | Quarterly revenue>\n  <tr><th>Quarter</th><th>Revenue</th></tr>\n  <tr><td>Q1</td><td>$100M</td></tr>\n  <tr><td>Q2</td><td>$120M</td></tr>\n</table>\n",
         "ehtml": "<table id=\"revenue\"><caption><table-label>Table 1.</table-label> Quarterly revenue</caption><tbody><tr><th>Quarter</th><th>Revenue</th></tr><tr><td>Q1</td><td>$100M</td></tr><tr><td>Q2</td><td>$120M</td></tr></tbody></table>",
         "notes": "Explicit table with cells, used when fine control over structure\nor attributes is needed. Its body is content, so the <caption> that\nopens it is its caption, read as content (#515).\n",
       },

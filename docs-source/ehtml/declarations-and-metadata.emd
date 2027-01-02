@@ -326,9 +326,7 @@ In HTML: <`<emd-config>`>.
 <config citation-style=vancouver number-sections=true />
 </code>
 
-<minipage #mp:eh-config-1 -numbered>
-<config citation-style=vancouver number-sections=true />
-</minipage>
+<i | (Rendered preview omitted — a box does not read a <`<config>`>: a box takes its page's settings, and its own numbering settings are written on its tag, as in <`<minipage +number-sections>`>.)>
 
 <i | The authoring form for \<config\> is kwargs. Settings are read at the
 discovery pass into the configuration registry; the element itself
@@ -338,9 +336,7 @@ produces no output: it renders nothing, on the page or in an export.>
 <config number-figures=true number-tables=true show-source=true />
 </code>
 
-<minipage #mp:eh-config-2 -numbered>
-<config number-figures=true number-tables=true show-source=true />
-</minipage>
+<i | (Rendered preview omitted — a box does not read a <`<config>`>: a box takes its page's settings, and its own numbering settings are written on its tag, as in <`<minipage +number-sections>`>.)>
 
 <i | More operational options, all from the live kwarg allowlist
 (citation-style, number-sections, number-figures, number-tables,
@@ -350,9 +346,7 @@ number-equations, show-source, parse-data-tables, xref-prefix->).\*
 <config +number-theorems number-figures=false />
 </code>
 
-<minipage #mp:eh-config-3 -numbered>
-<config +number-theorems number-figures=false />
-</minipage>
+<i | (Rendered preview omitted — a box does not read a <`<config>`>: a box takes its page's settings, and its own numbering settings are written on its tag, as in <`<minipage +number-sections>`>.)>
 
 <i | With no setting, an element is numbered when it carries a label
 (<`<display-math #eqn:x>`> … <`</display-math>`>), and one with no label is not. <`true`> numbers every

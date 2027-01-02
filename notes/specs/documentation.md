@@ -412,7 +412,10 @@ rule that a hand-written chapter holds no raw HTML apply to the page's own prose
    list gets none, and the docs build with no warning. An
    example whose source needs a *storage-side* document-scope counterpart (a `<data>`
    store, an `@`-src consumer) still shows source only, with a one-line stated reason —
-   those pulls remain sealed out. Never a silently-broken preview, and never an
+   those pulls remain sealed out. So does an example of a tag the box does not read, the tags
+   the vocabulary's `<minipage>` excludes (`content.excludes`, today `<config>`): in a box it
+   would be shown as typed, with a warning, and a box's warnings are the page's (reply 36-30).
+   Never a silently-broken preview, and never an
    unintentional page warning. The docs-clean guard (`scripts/check-docs-clean.mjs`)
    holds this: it counts the parser's page warnings (`<tag-error>`, `<parse-error>`) on every
    built page against its allowlist of deliberate demonstrations (#556).

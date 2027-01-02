@@ -81,7 +81,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A setting written in a document it does not apply to is said in the run (Q8: "Yes"): a book's setting in an article, a website's off a website, at its tag, and it is not used (`config:other-kind`; `interpreter.md` §3.2).
 - A loss that Enscribe does not warn about yet is listed for authors: a loss of an import or an export on the page "What translates" (`docs-gen/known-problems.json`), any other on the page "Known rough edges" (`notes/decisions.md`, "Rare cases and missing warnings").
 
-**Not yet:** a list of references written in a table's cell is said in the run and gets no page warning (`interpreter.md`, "the rule on rare combinations"). In a document written in HTML, the warning for a `<config>` inside a box says the setting is "silently ignored", and the setting is applied (#1137; in Enscribe's own form, such a `<config>` is shown as typed and not applied: `shorthand-syntax.md`, "What each place reads"). A setting such as `+chapter-nav` in an article is accepted and does nothing, with no message.
+**Not yet:** In a document written in HTML, the warning for a `<config>` inside a box says the setting is "silently ignored", and the setting is applied (#1137; in Enscribe's own form, such a `<config>` is shown as typed and not applied: `shorthand-syntax.md`, "What each place reads").
 
 ### 3. One rule for every case, the one an author expects
 
@@ -299,7 +299,6 @@ Where localized recovery is genuinely hard to implement, the resulting shortfall
 - **A misspelt document type or book-part type** is warned about, but no page warning shows (#586).
 - **A misspelt field in `<meta>` or `<author>`** drops its value with a warning, and no page warning shows (#589).
 - **A tag written later on the line of an open formula tag whose words stay on that line** is hidden from the reading at each line's end, so a note opened there cannot hold its paragraph past the blank line that ends the formula (#1049). Such a formula tag holds no lines, so it gets no page warning (#958) and is not read again. (After an open `$$`, or a formula tag that held lines, the document is read again from the top-level block that holds the page warning, and such a note holds its paragraph.)
-- **A warning raised inside a `<minipage>`** does not reach the document's warnings (#583). A mistake in the minipage's content keeps its page warning; a bad setting in the minipage reaches the author on neither channel.
 
 **Closed gaps.** The previously-tracked gaps are closed:
 

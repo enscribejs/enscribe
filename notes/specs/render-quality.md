@@ -1018,7 +1018,8 @@ environments").
   KaTeX cannot read, and a command it does not know inside one, are drawn in the
   theme's error colour: the engine gives KaTeX the token's name, `var(--enscribe-error)`,
   as its error colour, so the page's stylesheet gives the colour in each theme and in
-  dark mode, and the engine writes no colour of its own (#1113).
+  dark mode, and the engine writes no colour of its own (#1113). The run says KaTeX's
+  words once, at a formula KaTeX cannot read (`math:formula-error`; #548).
 
 **Stylesheet predicates:**
 

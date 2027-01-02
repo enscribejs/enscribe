@@ -19,6 +19,7 @@
 import assert from 'node:assert/strict';
 import { VFile } from 'vfile';
 import { buildEnscribePipeline, assembleMasterDocument } from '../src/interpreter/index.js';
+import { createIncrementalRebuilder } from '../src/master-document/live-book.js';
 import { formatDiagnostic } from '../src/interpreter/lib/diagnostics-format.js';
 import { joinPath, dirOf } from '../src/core/paths.js';
 import { placeAt, endAt, placesWithin } from '../src/core/content-places.js';
@@ -187,6 +188,14 @@ export async function run() {
       `the message's own words hold the document's name, with no folder the run was given: ${m.reason}`);
   });
 
+  // A live book's run names its main file (comment 13 of #958): a place the main file holds, a duplicate id's first
+  // declaration among them, is named by that file on the console, as the built page's record names it.
+  check('a live book\'s run names its main file, so a first declaration there is named', () => {
+    const book = '<meta type=book>\n<title | Live>\n</meta>\n\n<chapter | One>\n\n<section #sec:live | Here>\n\nWords.\n\n<chapter src=ch2.emd | Two>\n';
+    const live = createIncrementalRebuilder({ masterSource: book, sources: new Map([['ch2.emd', '<section #sec:live | Again>\n\nWords.\n']]), proc: buildEnscribePipeline(), masterName: 'book.emd' }).rebuild();
+    assert.equal(live.file.path, 'book.emd', 'the run file is named for the main file');
+    assert.match(lineOf(live.file, 'duplicate id "#sec:live"'), /— first declared at book\.emd:7:1;/, 'the first declaration is named by its file');
+  });
   check('the duplicate id in one file names no file before the first declaration\'s line', () => {
     assert.equal(lineOf(file, 'duplicate id "#sec:here"'),
       `[enscribe] book/ch1.emd:${at(ch1, '<section #sec:here | Here again>')} — duplicate id "#sec:here" — first declared at ${at(ch1, '<section #sec:here | Here>')}; the first stands, and this one is shown without it [ids:duplicate-id]`);

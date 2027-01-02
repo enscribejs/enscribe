@@ -484,7 +484,9 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
       selfSrc: masterName,
       here,   // #1060
     });
-    const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loadedSources, ...fileData() } });   // a run file of its own (#973)
+    // A run file of its own (#973), named for the book's main file, as a website's page's is: a message about a place the
+    // main file holds names it (core/message-file.js; comment 13 of #958).
+    const file = new VFile({ ...(masterName ? { path: masterName } : {}), data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loadedSources, ...fileData() } });
     tree.children = spliceBookInterstitial(tree.children, trailing);
     const numbered = proc.runSync(tree, file);
     const model = buildLiveBook({ numbered, file, pageSlug, addresses, bookFile: masterName, cover, write });

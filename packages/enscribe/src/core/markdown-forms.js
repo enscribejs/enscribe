@@ -144,7 +144,7 @@ export const MARKDOWN_FORMS = Object.freeze([
     warns: ['fence-braces'], tip: 'braces', html: ['class="language-{r}"', 'class="language-{.python" id="b}"'],
     says: 'a code block whose language is `{r}`, or `{.python` with the id `b}`' }),
   row({ id: 'math-label', from: 'Pandoc', type: '$$\nE = mc^2 \\label{eq:e}\n$$', shown: '`\\label{eq:e}` in the mathematics',
-    happens: 'differs', becomes: ['display-math'], warns: ['label-inside'], tip: 'math-label', says: 'the formula, with no number and no label' }),
+    happens: 'differs', becomes: ['display-math'], warns: ['formula-error', 'label-inside'], tip: 'math-label', says: 'the formula, with no number and no label, and `\\label` in the error colour, which KaTeX does not read' }),
   row({ id: 'math-backslash', from: 'Pandoc', type: 'Energy \\(E = mc^2\\) here.', shown: '`\\(E = mc^2\\)`',
     happens: 'differs', shows: ['Energy (E = mc^2) here.'],
     says: 'the words `(E = mc^2)`: each backslash is an escape, as in CommonMark' }),

@@ -718,8 +718,10 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
     read: (reader) => {
       // #626: the files the document's data names — a library, a table's data, in any of its files.
       // A run file of its own, so the messages on it are the run's (delivery-modes.md, "Live surfaces"; #973): what the
-      // assembly says among them, as the one reading says it (readPage), printed with the rest.
-      const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded } });
+      // assembly says among them, as the one reading says it (readPage), printed with the rest. It is named for the main
+      // file it reads, as a website's page's is: a message about a place the main file holds, a duplicate id's "first
+      // declared at" among them, names that file (core/message-file.js; comment 13 of #958).
+      const file = new VFile({ ...(selfSrc ? { path: selfSrc } : {}), data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded } });
       const tree = assemble(reader.readFile, (m) => file.message(m));
       if (reader.lacks()) return null;
       const numbered = proc.runSync(tree, file);

@@ -313,13 +313,15 @@ export async function run_tests() {
     // diagrams it holds, once, from the pinned CDN, at the END of its body: after its content, and after
     // the shell's own scripts, so that the top bar answers while a library is on its way. A page with no
     // diagram names no library at all.
-    const RUNTIME = { mermaid: `<script src="${MERMAID_CDN_URL}"></script>`, abc: `<script src="${ABCJS_CDN_URL}"></script>` };
+    // The tag is matched by its start: it carries the onerror a single document's does (#731; dslCdnOnerror).
+    const RUNTIME = { mermaid: `<script src="${MERMAID_CDN_URL}"`, abc: `<script src="${ABCJS_CDN_URL}"` };
     for (const [name, html, used] of [['chapter', chapter, ['mermaid']], ['about', about, ['abc']], ['home', home, []]]) {
       for (const [dsl, tag] of Object.entries(RUNTIME)) {
         assert.ok(!headOf(html).includes(tag), `#717: ${name}: the head holds no ${dsl} library, which would keep the page blank until it has come`);
         assert.equal(countOf(html, tag), used.includes(dsl) ? 1 : 0,
           `#717: ${name}: the page ${used.includes(dsl) ? `holds a ${dsl} diagram and loads its library once` : `holds no ${dsl} diagram, so it does not fetch its library`}`);
         if (used.includes(dsl)) {
+          assert.ok(html.includes(`${tag} onerror="(function(n,u){console.error(`), `#731: ${name}: the ${dsl} library's tag says when it does not load, as a single document's does`);
           assert.ok(html.indexOf(tag) > html.lastIndexOf('__enscribeSettingsBound'),
             `${name}: the ${dsl} library comes after the shell's own scripts, the last of which is the settings panel's`);
         }

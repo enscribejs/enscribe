@@ -254,9 +254,9 @@ export async function run_tests() {
       }
       const box = enscribe('render', join(dir, 'box.emd'), '--fragment', '--no-embed');
       assert.ok(box.out.includes('Words inside the box.') && box.out.includes('&#x3C;article>'), `an <article> with words in a box keeps them, shown as typed: ${box.out.slice(0, 300)}`);
-      // A box's words are read in a run of their own, whose warnings are lost (#958, the minipage line): the page shows
-      // the tag as typed, and the run does not say it. When #958 is mended this is `saidOnce`.
-      assert.doesNotMatch(box.err, KIND('article'), `in a box: the box's run loses its warning (#958): ${box.err}`);
+      // A box's words are read in a run of their own, whose messages are the document's (reply 36-30): the page shows the
+      // tag as typed, and the run says it once.
+      saidOnce(box, 'article', 'in a box');
       const inParts = enscribe('render', join(dir, 'in-parts.emd'), '--fragment', '--no-embed');
       assert.ok(inParts.out.includes('&#x3C;article | Chapter words>') && inParts.out.includes('Words of the chapter.'),
         `at the top of a chapter's own file: shown as typed: ${inParts.out.slice(0, 400)}`);

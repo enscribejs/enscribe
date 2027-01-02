@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { enscribeConfigDiscovery } from '../../src/interpreter/plugins/config-discovery.js';
 import * as numberingModule from '../../src/interpreter/plugins/numbering.js';
 import { buildEnscribePipeline } from '../../src/interpreter/index.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_RUN_SETTINGS } from '../../src/core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_RUN_SETTINGS } from '../../src/core/file-data-keys.js';
 import { settingAt, readRunSettings } from '../../src/interpreter/lib/config-helpers.js';
 
 export function run() {
@@ -277,5 +277,30 @@ export function run() {
     const spec = [...(CONFIG_KWARGS.get('theme')?.accepts?.enum ?? [])].sort();
     assert.deepEqual(spec, ['default', ...shipped].sort(), 'the theme value spec is default and the shipped themes/ directory');
     console.log('PASS: config-discovery (#401) — theme spec ⇄ shipped themes equality guard');
+  }
+
+  // --- a setting of another kind of document (Q8, 31 December; comment 19 of #958; reply 36-24, group B) ---
+  // A book's setting in an article, a website's off a website: said where it stands, and not used. A book's in a website's
+  // main file reaches the website's book pages, and a website's on a page of a website is said as the website's.
+  {
+    const config = (booleans) => ({ type: 'enscribeTag', tagname: 'config', kwargs: {}, booleans, content: null });
+    const read = (type, booleans, onWebsite = false) => {
+      const said = [];
+      const file = { data: { ...(type ? { [ENSCRIBE_DOC_TYPE]: type } : {}), ...(onWebsite ? { [ENSCRIBE_SITE_SETTINGS]: {} } : {}) }, message: (m, _n, rule) => said.push({ m, rule }) };
+      enscribeConfigDiscovery()({ type: 'root', children: [config(booleans)] }, file);
+      return { said, settings: file.data[ENSCRIBE_CONFIG] };
+    };
+    const inArticle = read('article', { 'chapter-nav': true, sidebar: true });
+    assert.deepEqual(inArticle.said.map((s) => s.rule), ['config:other-kind', 'config:other-kind'], 'both said in an article');
+    assert.equal(inArticle.said[0].m, '`chapter-nav` is a setting of a book, and this document is an article: it is not used.');
+    assert.equal(inArticle.said[1].m, '`sidebar` is a setting of a website, and this document is an article: it is not used.');
+    assert.ok(!inArticle.settings.has('chapter-nav') && !inArticle.settings.has('sidebar'), 'and neither is used');
+    const inBook = read('book', { 'chapter-nav': true });
+    assert.deepEqual(inBook.said, [], 'a book\'s setting in a book says nothing');
+    assert.equal(inBook.settings.get('chapter-nav'), true, 'and is used');
+    assert.deepEqual(read('website', { 'chapter-nav': true, sidebar: true }).said, [], 'a website\'s main file may give both');
+    assert.deepEqual(read('article', { sidebar: true }, true).said.map((s) => s.rule), ['config:website-setting'], 'a page of a website: said as the website\'s');
+    assert.deepEqual(read(null, { 'chapter-nav': true }).said, [], 'where no step said the document\'s kind, nothing is said');
+    console.log('PASS: config-discovery — a setting of another kind of document is said and not used (a book\'s in an article, a website\'s off a website)');
   }
 }

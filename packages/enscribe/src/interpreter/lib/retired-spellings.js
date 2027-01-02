@@ -14,6 +14,10 @@ function spelling(written) {
   if (written === '@') return { sign: '@' };
   const tag = /^<([a-z][a-z0-9-]*)>$/.exec(written);
   if (tag) return { tag: tag[1] };
+  // A form of a tag's own words (`<cite key>`, `<cite @key, p. N>`): read by the reader that parses those words, which
+  // asks the field (`retiredForm`); the gate's reader leaves it.
+  const words = /^<([a-z][a-z0-9-]*) (.+)>$/.exec(written);
+  if (words) return { words: words[2], of: words[1] };
   const at = written.indexOf('=');
   return { name: written.slice(0, at), value: at === written.length - 1 ? null : written.slice(at + 1) };
 }
@@ -22,6 +26,19 @@ function spelling(written) {
 const RETIRED = new Map(Object.entries(VOCABULARY)
   .filter(([key, entry]) => entry._sourceFile === `${key}.md` && entry.retired_spellings?.length)
   .map(([key, entry]) => [key, entry.retired_spellings.map((r) => ({ from: spelling(r.written), to: spelling(r.now), until: r.until }))]));
+
+/**
+ * A retired form of a tag's own words, for the reader that parses them (plugins/cite-resolution.js): the entry's `now`,
+ * a pattern in which the reader puts what the author wrote (`<cite @key, p. N>`), and its `until`; or null.
+ * @param {string} tag - the entry, by its one name
+ * @param {string} written - the form as the field writes it: `<cite key>`, or a setting, `page=`
+ * @returns {{ now: string, until: string } | null}
+ */
+export function retiredForm(tag, written) {
+  const entry = VOCABULARY[tag];
+  const found = entry?._sourceFile === `${tag}.md` ? (entry.retired_spellings ?? []).find((r) => r.written === written) : null;
+  return found ? { now: String(found.now), until: String(found.until) } : null;
+}
 
 /** Whether a tag's own name is retired (`<publication-date>`): the gate visits such a tag whatever it holds. */
 export function hasRetiredName(tag) {
@@ -48,7 +65,7 @@ function todaysSpelling(retired, name, value) {
       ?? retired.find((r) => r.from.name === now.name && r.from.value === null);
     if (!match) break;
     const until = earlier(now.until, match.until);
-    if (match.to.sign || match.to.tag) return { sign: match.to.sign, tag: match.to.tag, value: now.value, until };
+    if (match.to.sign || match.to.tag || match.to.words) return { sign: match.to.sign, tag: match.to.tag, words: match.to.words, value: now.value, until };
     now = { name: match.to.name, value: match.to.value ?? now.value, until };
   }
   return now;
@@ -86,7 +103,8 @@ export function todaysValue(tag, name, value) {
   return now.name === name ? now.value : value;
 }
 
-const RETIRED_RULE = 'normalize-to-canonical:retired-spelling';
+/** The one kind of the warning, whichever reader says it. */
+export const RETIRED_RULE = 'normalize-to-canonical:retired-spelling';
 
 /**
  * Write a tag's retired spellings as today's, and say each in the run, in one sentence for every retired spelling.
@@ -128,6 +146,8 @@ export function retiredSpellingsInOneForm(node, tag, say) {
   if (node.atRefs?.length) first.set('@', { as: `@${node.atRefs[0]}`, value: String(node.atRefs[0]) });
   for (const [name, raw] of Object.entries(node.kwargs)) {
     const now = todaysSpelling(retired, name, String(raw));
+    // A setting whose spelling of today is in the tag's own words is read and said by the reader of those words.
+    if (now.words) { kwargs[name] = raw; continue; }
     const as = `${name}=${raw}`;
     if (now.until !== null) say(retiredWords(as, written, shown(now), now.until), node, RETIRED_RULE);
     // A setting whose spelling of today is a tag inside stays for the step that makes that tag (the structured lift of

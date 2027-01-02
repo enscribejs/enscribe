@@ -253,8 +253,10 @@
                   }
                 },
                 {
-                  "type": "raw",
-                  "value": "<table>\n\n</table>"
+                  "type": "element",
+                  "tagName": "table",
+                  "properties": {},
+                  "children": []
                 },
                 {
                   "type": "element",

@@ -14,3 +14,14 @@ export const markAsTyped = (node) => {
 
 /** Whether a tag is shown as typed. @param {object} node @returns {boolean} */
 export const isShownAsTyped = (node) => node?.data?.asTyped === true;
+
+/**
+ * Characters shown as typed where they stand, as a paragraph of their own (the `__shown-as-typed` tag, which
+ * shownAsTypedHandler in handlers/include.js draws): a tag with no meaning where it stands, as assembly finds one (a
+ * `<config>` in a part's own file), or words a tag does not read (core/words-not-read.js).
+ * @param {string} typed - the characters, as the file has them
+ * @param {object} [position] - where they stand
+ * @returns {object}
+ */
+export const typedParagraphNode = (typed, position) =>
+  ({ type: 'enscribeTag', tagname: '__shown-as-typed', kwargs: {}, content: [{ type: 'text', value: typed }], position });

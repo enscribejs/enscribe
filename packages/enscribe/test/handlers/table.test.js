@@ -320,6 +320,22 @@ export function run() {
     console.log('PASS: table handler: raw HTML pass-through (no format)');
   }
 
+  // ─── No format word and no rows (#892): the caption over an empty table, the words as typed after it ───────
+
+  {
+    const node = makeNode({ content: '\nRows to come.\n', id: 'tab:none' });
+    node._wordsNotRead = 'Rows to come.';   // as the grid reader records it (isTableWithNoRows, html-table-cells.js)
+    const hast = tableHandler(STATE, node, VOCAB);
+    assert.ok(Array.isArray(hast) && hast.length === 2, 'the table, then the words');
+    assert.equal(hast[0].tagName, 'table', 'an empty table');
+    assert.equal(hast[0].properties.id, 'tab:none', 'with its id');
+    assert.equal(hast[1].tagName, 'p', 'the words as a paragraph');
+    assert.equal(hast[1].children[0].value, 'Rows to come.', 'as typed');
+    const bare = tableHandler(STATE, makeNode({ content: '', id: 'tab:empty' }), VOCAB);
+    assert.equal(bare.tagName, 'table', 'with no words, the empty table alone');
+    console.log('PASS: table handler: no format word and no rows — an empty table, and the words as typed after it (#892)');
+  }
+
   // ─── Caption ─────────────────────────────────────────────────────────────
 
   // Caption without numbering

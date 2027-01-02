@@ -372,6 +372,19 @@ const SEMANTIC_FAMILIES = new Set([
       if (stray.length) bad.push(`${name} has ${stray.join(', ')}`);
       if (written.has(r?.written)) bad.push(`${name} is listed twice`);
       written.add(r?.written);
+      // A form of the tag's own words (`<cite key>`), or a setting retired to one (`page=` → `<cite @key, p. N>`): read by
+      // the reader of those words, which puts the author's key and value in the pattern.
+      const words = (v) => /^<([a-z][a-z0-9-]*) (.+)>$/.exec(String(v));
+      if (words(r?.written) || words(r?.now)) {
+        const from = words(r.written);
+        const to = words(r.now);
+        if (from && from[1] !== key) bad.push(`${name}: a form of words is the entry's own, <${key} …>`);
+        if (!to || to[1] !== key) bad.push(`${name}: now ${JSON.stringify(r.now)} is no form of <${key}>'s words`);
+        if (!from && !SETTING.exec(String(r.written))) bad.push(`${name}: written is neither a form of <${key}>'s words nor a setting`);
+        if (!RELEASE.test(String(r.until))) bad.push(`${name}: until ${JSON.stringify(r.until)} is not a release`);
+        else if (later(r.until, version) <= 0) bad.push(`${name}: its release ${r.until} has come (this is ${version}): take it out`);
+        continue;
+      }
       const own = /^<([a-z][a-z0-9-]*)>$/.exec(String(r?.written));
       if (own) {
         if (own[1] !== key) bad.push(`${name}: a tag's name retired is the entry's own, <${key}>`);

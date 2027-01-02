@@ -32,10 +32,10 @@
 // gives the website's (master-document.md, "A website's settings reach its pages").
 
 import { isEnscribeTag } from '../../core/tag.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS } from '../../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_SITE_SETTINGS } from '../../core/file-data-keys.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
 import { validateConfigValue, isRetiredConfigValue, isBooleanConfigKwarg } from '../lib/apparatus-allowlists.js';
-import { isSitewideSetting } from '../lib/config-options-doc.js';
+import { isSitewideSetting, settingScope } from '../lib/config-options-doc.js';
 
 // #251: "is this a <config>?" derives from the vocab `configuration` category —
 // the single source the #232 capstone established (normalize-to-canonical.js's
@@ -71,6 +71,7 @@ export function enscribeConfigDiscovery() {
   return (tree, file) => {
     const config = new Map();
     const onWebsite = file?.data?.[ENSCRIBE_SITE_SETTINGS] != null;   // a page of a website
+    const type = file?.data?.[ENSCRIBE_DOC_TYPE] ?? null;               // the kind of document (doc-type.js, before this)
 
     visitConfigs(tree.children ?? [], (node) => {
       // A flag is kept with the tag's flags (shorthand-syntax.md, "Boolean argument naming"), whichever way it was written
@@ -92,6 +93,10 @@ export function enscribeConfigDiscovery() {
         // free-valued keys pass untouched.
         const problem = validateConfigValue(key, value);
         if (problem) { file?.message?.(problem, node, 'config:invalid-value'); continue; }
+        // A setting of another kind of document (Q8, 31 December: "Should a setting written in a document it does not
+        // apply to be reported?" "Yes."): said where it stands, and not used (its `scope`, config-options-doc.js).
+        const other = otherKindOf(key, type, onWebsite);
+        if (other) { file?.message?.(otherKindWords(key, other, type), node, 'config:other-kind'); continue; }
         // A setting of the whole website, on one of its pages: said where it stands, and not the page's.
         if (onWebsite && isSitewideSetting(key)) { file?.message?.(websiteSettingWords(key), node, 'config:website-setting'); continue; }
         // The first setting of a key stands; a later one is said where it stands, and not used.
@@ -105,6 +110,28 @@ export function enscribeConfigDiscovery() {
       file.data[ENSCRIBE_CONFIG] = config;
     }
   };
+}
+
+/**
+ * The kind of document a setting serves, when this document is not of it, or null. A book's setting is a book's and its
+ * parts', and a website's main file gives it to every page, a book's pages among them; a website's setting is its main
+ * file's and its pages' (where a page's own is said as the website's, `config:website-setting`).
+ * @param {string} key
+ * @param {string|null} type - the document's kind (ENSCRIBE_DOC_TYPE), null where no step said it
+ * @param {boolean} onWebsite - a page of a website
+ * @returns {'book'|'website'|null}
+ */
+function otherKindOf(key, type, onWebsite) {
+  if (type == null) return null;
+  const scope = settingScope(key);
+  if (scope === 'book-only' && !['book', 'book-part', 'website'].includes(type)) return 'book';
+  if (scope === 'website-only' && type !== 'website' && !onWebsite) return 'website';
+  return null;
+}
+
+/** What the run says of a setting of another kind of document. */
+function otherKindWords(key, kind, type) {
+  return `\`${key}\` is a setting of a ${kind}, and this document is ${/^[aeiou]/.test(type) ? 'an' : 'a'} ${type}: it is not used.`;
 }
 
 /** What the run says of a setting of the whole website written in one of its pages, or in its footer (master-document.md,

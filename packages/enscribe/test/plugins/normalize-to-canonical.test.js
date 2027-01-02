@@ -549,19 +549,19 @@ export function run() {
     console.log('PASS: normalize-to-canonical: a row whose cell count differs from the header\'s is flagged and warned about (table:row-cell-count)');
   }
 
-  // --- content beside the rows of a tagged table: the table is read; the rest is flagged + warned ---
+  // --- words beside the rows of a tagged table: the table is read; the rest is shown as typed after it, and said ---
   {
     const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
-    const tree = parser().parse('<table md>\n<caption | A caption child>\n| A | B |\n|---|---|\n| 1 | 2 |\n</table>');
+    const tree = parser().parse('<table md>\n| A | B |\n|---|---|\n| 1 | 2 |\n\nA paragraph *beside* the rows.\n</table>');
     const messages = [];
     enscribeNormalizeMarkdown({ processor: parser() })(tree, { message(reason, node, ruleId) { messages.push({ reason, ruleId }); } });
     const node = tree.children.find((n) => n.type === 'enscribeTag');
     assert.deepEqual(node._parsedCells.rows, [[{ text: '1' }, { text: '2' }]], 'the table is read');
-    assert.equal(node._parsedCells.flags.length, 1, 'one flag');
-    assert.match(node._parsedCells.flags[0], /content beside the rows is not rendered/, 'the flag says what happened');
-    assert.ok(!/["']|---/.test(node._parsedCells.flags[0]), 'the flag has no character smart typography would change');
-    assert.deepEqual(messages.map((m) => m.ruleId), ['table:content-beside-rows'], 'one warning, table:content-beside-rows');
-    console.log('PASS: normalize-to-canonical: content beside a <table md>\'s rows is flagged and warned about (table:content-beside-rows)');
+    assert.ok(!('flags' in node._parsedCells), 'no flag row: the words are not lost, so the table says nothing of them');
+    assert.equal(node._wordsNotRead, 'A paragraph *beside* the rows.', 'the words beside the rows, as typed');
+    assert.deepEqual(messages.map((m) => [m.ruleId, m.reason]), [['table:words-not-read',
+      'words — not read inside <table>; shown as typed. A <table md> holds one Markdown table, and a caption comes first.']], 'one warning, the one sentence');
+    console.log('PASS: normalize-to-canonical: words beside a <table md>\'s rows are kept as typed and said (table:words-not-read)');
   }
 
   // --- -headers on a tagged Markdown table: the first row is a body row (read where the cells are) ---
@@ -1019,4 +1019,21 @@ export function run() {
 
   // A setting in one form below the gate (cause 6 of review 4): every retired spelling is read by one reader, whose
   // cases are in lib/retired-spellings.test.js.
+
+  // A statement named in a one-line body (comment 3 of #958; reply 36-24, group C): its leading `<name>` is its name, as
+  // the long form's child is; the words after it are its body. Rendered, since the gate runs in the rendering stage,
+  // after a tag's words are read.
+  {
+    const proc = buildEnscribePipeline({ documentFontsCss: 'skip', katexCss: 'skip', hoverPreviewMode: 'skip', dslMode: 'skip' });
+    const body = (src) => { const html = String(proc.processSync(`<meta type=article>\n<title | T>\n</meta>\n\n${src}\n`)); return html.slice(html.indexOf('<article-body>')); };
+    const oneLine = body('<theorem #thm:n | <name | Bound> Body words.>');
+    const long = body('<theorem #thm:n>\n<name | Bound>\nBody words.\n</theorem>');
+    assert.match(oneLine, /Theorem 1 \(<theorem-name>Bound<\/theorem-name>\)\.<\/theorem-label>\s*<p>Body words\.<\/p>/, `named, then its body: ${oneLine.slice(0, 300)}`);
+    assert.equal(oneLine, long, 'the one-line form renders as the long form does');
+    const alone = body('<lemma | <name | Alone>>');
+    assert.ok(alone.includes('Lemma (<lemma-name>Alone</lemma-name>).</lemma-label>') && !/<p>\s*<\/p>/.test(alone), `a name with no words after it leaves no empty paragraph: ${alone.slice(0, 300)}`);
+    const inSentence = body('<theorem | Body <name | Late> words.>');
+    assert.ok(!inSentence.includes('<theorem-name>'), `a <name> within the words is not its name: ${inSentence.slice(0, 300)}`);
+    console.log('PASS: normalize-to-canonical: a statement named in a one-line body takes that name, as the long form does');
+  }
 }

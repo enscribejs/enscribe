@@ -139,6 +139,17 @@ the chapter where the note's number stands, wherever the page puts the note. A s
 name its label. If the label names nothing, or names something else, such as a figure, the list shows no
 work, and Enscribe tells you so.
 
+In the chapter Otters, the note's citation takes its number from the chapter's list:
+
+<``` enscribe |
+Otters fish at night.<note | As <cite @lark2020> saw.>
+<bibliography references-from=@ch:otters />
+```>
+
+A book that prints all its notes at its end, <`<config note-scope=document />`>, shows there each note with the number
+from its own chapter's list, so notes side by side can carry numbers from different lists; to number every citation one
+way, write one list for the whole book.
+
 A list with a title, written in the book's main file outside a chapter, stands in a chapter of its own, as in LaTeX and
 Quarto. You can write it before the first chapter, or after a chapter file. The list's title is the
 chapter's title: <`<bibliography | Works Cited>`>. The chapter has no number unless the list carries <`+numbered`>,

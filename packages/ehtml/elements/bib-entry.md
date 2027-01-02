@@ -114,7 +114,7 @@ Both flow through citation-js into the citation registry; the bibliography-assem
 </data>
 ```
 
-The BibTeX key (`goodall2024`) is the citation key: `<cite goodall2024>` resolves against the generated entry, and the entry's type (`article`, `book`, …) follows from the BibTeX entry type.
+The BibTeX key (`goodall2024`) is the citation key: `<cite @goodall2024>` resolves against the generated entry, and the entry's type (`article`, `book`, …) follows from the BibTeX entry type.
 
 ## Bibliography entry types
 
@@ -164,7 +164,7 @@ The bibliography-assembly plugin parses these (via citation-js) along with any e
 
 ## Citation resolution
 
-When a citation (`<cite goodall2024>`) is resolved, the resolver looks up the key against the citation registry. The registry is populated from the author-supplied sources — an external bibliography file (`<library src="…">`) and inline `<library>` blocks — parsed through citation-js. The assembled `<bibliography>` then renders the cited entries as `<bib-entry>` elements: `<bib-entry>` is the resolved output, not an input to resolution. If two sources register the same id, a warning is emitted noting the duplicate.
+When a citation (`<cite @goodall2024>`) is resolved, the resolver looks up the key against the citation registry. The registry is populated from the author-supplied sources — an external bibliography file (`<library src="…">`) and inline `<library>` blocks — parsed through citation-js. The assembled `<bibliography>` then renders the cited entries as `<bib-entry>` elements: `<bib-entry>` is the resolved output, not an input to resolution. If two sources register the same id, a warning is emitted noting the duplicate.
 
 ## Rendering
 

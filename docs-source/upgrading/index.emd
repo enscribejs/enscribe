@@ -117,6 +117,8 @@ A version of Enscribe can change what a document written for the version before 
 | `<bibliography type=full />`, `<bibliography type=cited-only />` | The list is the same, and a run warning says to write `references-from=library`, or `references-from=anywhere`, the default. Enscribe 0.7.0 will not read `type=`. | Write `references-from=library`, or leave the setting out. |
 | `<bibliography type=hybrid />`: the run said "type=hybrid is not a kind of list Enscribe has" | The run says that `<bibliography>` does not take `type`, and names the settings it takes. The list is the same. | Leave the setting out. |
 | `<xref target=sec:a>` | The reference is the same, and a run warning says to write `<xref @sec:a>`. Enscribe 0.7.0 will not read `target=`. | Write `@sec:a`. |
+| `<cite lark2020, reed2019>`: keys written with no `@` | The same citation, and one run warning for the tag says to write `<cite @lark2020; @reed2019>`. Enscribe 0.7.0 will not read keys with no `@`. | Write each key with its `@`. |
+| `<cite @lark2020 page=42>`, or `chapter=` or `section=`: the locator written as a setting | The same citation, and a run warning says to write the locator in the words, `<cite @lark2020, p. 42>`. Enscribe 0.7.0 will not read the setting. | Write the locator in the words; `prefix=` and `suffix=` stay. |
 </table>
 
 <## Figures, notes, mathematics and boxes ##>

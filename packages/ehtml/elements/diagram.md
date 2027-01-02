@@ -5,6 +5,12 @@ html_words: source
 category: frameables
 id_prefix: fig
 semantic_family: exhibit
+carries: [title, caption, label]
+body: embedded
+reader: diagram
+from: [written, data]
+shown: in-place
+series: figure
 html_output:
   element: diagram
   is_html_native: false

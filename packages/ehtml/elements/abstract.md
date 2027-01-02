@@ -5,6 +5,10 @@ category: metadata
 source_position: top
 occurs: once
 semantic_family: declarations-and-metadata
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: abstract
   is_html_native: false

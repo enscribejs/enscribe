@@ -4,6 +4,11 @@ html_name: emd-aside
 category: block-prose
 id_prefix: box
 semantic_family: aside
+carries: [title, caption, label]
+body: text
+from: [written]
+shown: in-place
+series: box
 html_output:
   element: aside
   is_html_native: true

@@ -4,6 +4,10 @@ html_name: emd-license
 category: metadata
 source_position: named
 semantic_family: declarations-and-metadata
+carries: []
+body: text
+from: [written]
+shown: moved
 html_output:
   element: license
   is_html_native: false

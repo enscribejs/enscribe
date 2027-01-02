@@ -4,6 +4,11 @@ html_name: emd-lemma
 category: theorem-family
 id_prefix: lem
 semantic_family: formal-statements
+carries: [title, label]
+body: text
+from: [written]
+shown: in-place
+series: lemma
 html_output:
   element: lemma
   is_html_native: false

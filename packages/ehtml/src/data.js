@@ -17,6 +17,12 @@ const _a = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "quotation-and-sourcing",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "a",
       "is_html_native": true,
@@ -166,6 +172,12 @@ const _abbr = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "abbr",
       "is_html_native": true,
@@ -228,6 +240,12 @@ const _abstract = Object.freeze({
     "source_position": "top",
     "occurs": "once",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "abstract",
       "is_html_native": false,
@@ -311,6 +329,12 @@ const _affiliation = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "affiliation",
       "is_html_native": false,
@@ -363,6 +387,12 @@ const _article_back = Object.freeze({
     "category": "structural-regions",
     "source_position": "top",
     "semantic_family": "structural-scaffolding",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "article-back",
@@ -401,6 +431,12 @@ const _article_body = Object.freeze({
     "category": "structural-regions",
     "source_position": "top",
     "semantic_family": "structural-scaffolding",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "article-body",
@@ -436,6 +472,12 @@ const _article_front = Object.freeze({
     "category": "structural-regions",
     "source_position": "top",
     "semantic_family": "structural-scaffolding",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "article-front",
@@ -476,6 +518,12 @@ const _article_subtitle = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "article-subtitle",
@@ -511,6 +559,12 @@ const _article_title = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "article-title",
@@ -547,6 +601,12 @@ const _article = Object.freeze({
     "category": "document-containers",
     "source_position": "top",
     "semantic_family": "structural-scaffolding",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "article",
       "is_html_native": true,
@@ -643,6 +703,17 @@ const _aside = Object.freeze({
     "category": "block-prose",
     "id_prefix": "box",
     "semantic_family": "aside",
+    "carries": [
+      "title",
+      "caption",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
+    "series": "box",
     "html_output": {
       "element": "aside",
       "is_html_native": true,
@@ -741,6 +812,12 @@ const _author = Object.freeze({
     "category": "structured-data-containers",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "author",
       "is_html_native": false,
@@ -852,6 +929,12 @@ const _b = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "b",
       "is_html_native": true,
@@ -917,6 +1000,9 @@ const _bib_entry = Object.freeze({
     "category": "citations-and-references",
     "source_position": "named",
     "semantic_family": "quotation-and-sourcing",
+    "carries": [],
+    "body": "none",
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "bib-entry",
@@ -1036,6 +1122,12 @@ const _bibliography_title = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "bibliography-title",
@@ -1072,6 +1164,11 @@ const _bibliography = Object.freeze({
     "list_element": "bibliography",
     "category": "citations-and-references",
     "semantic_family": "quotation-and-sourcing",
+    "carries": [
+      "title",
+    ],
+    "body": "none",
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "bibliography",
@@ -1214,6 +1311,12 @@ const _blockquote = Object.freeze({
     "html_name": "blockquote",
     "category": "block-prose",
     "semantic_family": "quotation-and-sourcing",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "blockquote",
       "is_html_native": true,
@@ -1304,6 +1407,12 @@ const _book_back = Object.freeze({
     "category": "structural-regions",
     "source_position": "top",
     "semantic_family": "structural-scaffolding",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "book-back",
@@ -1342,6 +1451,12 @@ const _book_body = Object.freeze({
     "category": "structural-regions",
     "source_position": "top",
     "semantic_family": "structural-scaffolding",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "book-body",
@@ -1376,6 +1491,12 @@ const _book_front = Object.freeze({
     "category": "structural-regions",
     "source_position": "top",
     "semantic_family": "structural-scaffolding",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "book-front",
@@ -1417,6 +1538,12 @@ const _book_part_subtitle = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "book-part-subtitle",
@@ -1452,6 +1579,12 @@ const _book_part_title = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "book-part-title",
@@ -1494,6 +1627,16 @@ const _book_part = Object.freeze({
       },
     },
     "semantic_family": "structural-scaffolding",
+    "carries": [
+      "title",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+      "file",
+    ],
+    "shown": "in-place",
     "requires-context": "book",
     "html_output": {
       "element": "book-part",
@@ -1805,6 +1948,12 @@ const _book_subtitle = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "book-subtitle",
@@ -1840,6 +1989,12 @@ const _book_title = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "book-title",
@@ -1876,6 +2031,12 @@ const _book = Object.freeze({
     "category": "document-containers",
     "source_position": "top",
     "semantic_family": "structural-scaffolding",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "book",
       "is_html_native": false,
@@ -1972,6 +2133,12 @@ const _caption = Object.freeze({
     "source_position": "named",
     "occurs": "once",
     "semantic_family": "exhibit",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "caption",
       "is_html_native": true,
@@ -2021,6 +2188,9 @@ const _cite = Object.freeze({
     "category": "citations-and-references",
     "source_position": "inline",
     "semantic_family": "quotation-and-sourcing",
+    "carries": [],
+    "body": "none",
+    "shown": "in-place",
     "requires-context": "bibliography",
     "html_output": {
       "element": "cite",
@@ -2182,6 +2352,17 @@ const _code_block = Object.freeze({
     "category": "code",
     "id_prefix": "code",
     "semantic_family": "notation",
+    "carries": [
+      "label",
+    ],
+    "body": "embedded",
+    "reader": "code",
+    "from": [
+      "written",
+      "data",
+    ],
+    "shown": "in-place",
+    "series": "listing",
     "html_output": {
       "element": "code-block",
       "is_html_native": false,
@@ -2276,6 +2457,14 @@ const _code = Object.freeze({
     "html_name": "emd-code",
     "category": "code",
     "semantic_family": "notation",
+    "carries": [],
+    "body": "embedded",
+    "reader": "code",
+    "from": [
+      "written",
+      "data",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "code",
       "is_html_native": true,
@@ -2367,6 +2556,9 @@ const _config = Object.freeze({
     "source_position": "top",
     "occurs": "once",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "none",
+    "shown": "not-shown",
     "html_output": {
       "element": "config",
       "is_html_native": false,
@@ -2427,6 +2619,16 @@ const _corollary = Object.freeze({
     "category": "theorem-family",
     "id_prefix": "cor",
     "semantic_family": "formal-statements",
+    "carries": [
+      "title",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
+    "series": "corollary",
     "html_output": {
       "element": "corollary",
       "is_html_native": false,
@@ -2496,6 +2698,12 @@ const _data = Object.freeze({
     "category": "storage-hosts",
     "source_position": "top",
     "semantic_family": "stores",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "not-shown",
     "html_output": {
       "element": "data",
       "is_html_native": false,
@@ -2574,6 +2782,14 @@ const _dataset = Object.freeze({
     "category": "storage-hosts",
     "source_position": "named",
     "semantic_family": "stores",
+    "carries": [],
+    "body": "embedded",
+    "reader": "dataset",
+    "from": [
+      "written",
+      "file",
+    ],
+    "shown": "not-shown",
     "html_output": {
       "element": "dataset",
       "is_html_native": false,
@@ -2664,6 +2880,12 @@ const _date = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "date",
       "is_html_native": false,
@@ -2765,6 +2987,12 @@ const _dd = Object.freeze({
     "category": "block-prose",
     "source_position": "named",
     "semantic_family": "formal-statements",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "dd",
       "is_html_native": true,
@@ -2817,6 +3045,16 @@ const _definition = Object.freeze({
     "category": "theorem-family",
     "id_prefix": "def",
     "semantic_family": "formal-statements",
+    "carries": [
+      "title",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
+    "series": "definition",
     "html_output": {
       "element": "definition",
       "is_html_native": false,
@@ -2884,6 +3122,12 @@ const _details = Object.freeze({
     "html_name": "details",
     "category": "block-prose",
     "semantic_family": "aside",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "details",
       "is_html_native": true,
@@ -2958,6 +3202,19 @@ const _diagram = Object.freeze({
     "category": "frameables",
     "id_prefix": "fig",
     "semantic_family": "exhibit",
+    "carries": [
+      "title",
+      "caption",
+      "label",
+    ],
+    "body": "embedded",
+    "reader": "diagram",
+    "from": [
+      "written",
+      "data",
+    ],
+    "shown": "in-place",
+    "series": "figure",
     "html_output": {
       "element": "diagram",
       "is_html_native": false,
@@ -3062,6 +3319,16 @@ const _display_math = Object.freeze({
     "shows_as": "block",
     "id_prefix": "eqn",
     "semantic_family": "notation",
+    "carries": [
+      "label",
+    ],
+    "body": "embedded",
+    "reader": "tex",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
+    "series": "equation",
     "html_output": {
       "element": "display-math",
       "is_html_native": false,
@@ -3239,6 +3506,12 @@ const _dl = Object.freeze({
     "html_name": "dl",
     "category": "block-prose",
     "semantic_family": "formal-statements",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "dl",
       "is_html_native": true,
@@ -3304,6 +3577,12 @@ const _doi = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "quotation-and-sourcing",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "doi",
       "is_html_native": false,
@@ -3354,6 +3633,12 @@ const _dt = Object.freeze({
     "category": "block-prose",
     "source_position": "named",
     "semantic_family": "formal-statements",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "dt",
       "is_html_native": true,
@@ -3406,6 +3691,12 @@ const _editor = Object.freeze({
     "category": "structured-data-containers",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "editor",
       "is_html_native": false,
@@ -3513,6 +3804,12 @@ const _em = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "em",
       "is_html_native": true,
@@ -3571,6 +3868,12 @@ const _email = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "email",
       "is_html_native": false,
@@ -3624,6 +3927,9 @@ const _endnotes = Object.freeze({
     "list_element": "note-list",
     "category": "block-prose",
     "semantic_family": "aside",
+    "carries": [],
+    "body": "none",
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "endnotes",
@@ -3680,6 +3986,16 @@ const _example = Object.freeze({
     "category": "theorem-family",
     "id_prefix": "ex",
     "semantic_family": "formal-statements",
+    "carries": [
+      "title",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
+    "series": "example",
     "html_output": {
       "element": "example",
       "is_html_native": false,
@@ -3754,6 +4070,19 @@ const _fig = Object.freeze({
     "category": "frameables",
     "id_prefix": "fig",
     "semantic_family": "exhibit",
+    "carries": [
+      "title",
+      "caption",
+      "label",
+    ],
+    "body": "embedded",
+    "reader": "picture",
+    "from": [
+      "file",
+      "data",
+    ],
+    "shown": "in-place",
+    "series": "figure",
     "html_output": {
       "element": "fig",
       "is_html_native": true,
@@ -3924,6 +4253,17 @@ const _frame = Object.freeze({
     "category": "frameables",
     "id_prefix": "fig",
     "semantic_family": "exhibit",
+    "carries": [
+      "title",
+      "caption",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
+    "series": "figure",
     "html_output": {
       "element": "frame",
       "is_html_native": false,
@@ -4025,6 +4365,15 @@ const _glossary_entry = Object.freeze({
     "category": "block-prose",
     "source_position": "named",
     "semantic_family": "formal-statements",
+    "carries": [
+      "title",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "glossary-entry",
       "is_html_native": false,
@@ -4083,6 +4432,14 @@ const _glossary = Object.freeze({
     "html_name": "emd-glossary",
     "category": "block-prose",
     "semantic_family": "formal-statements",
+    "carries": [
+      "title",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "glossary",
       "is_html_native": false,
@@ -4153,6 +4510,9 @@ const _hr = Object.freeze({
     "html_name": "hr",
     "category": "block-prose",
     "semantic_family": "structural-scaffolding",
+    "carries": [],
+    "body": "none",
+    "shown": "in-place",
     "html_output": {
       "element": "hr",
       "is_html_native": true,
@@ -4217,6 +4577,12 @@ const _i = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "i",
       "is_html_native": true,
@@ -4290,6 +4656,13 @@ const _inline_code = Object.freeze({
     "category": "code",
     "source_position": "inline",
     "semantic_family": "notation",
+    "carries": [],
+    "body": "embedded",
+    "reader": "code",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "inline-code",
       "is_html_native": false,
@@ -4371,6 +4744,13 @@ const _inline_math = Object.freeze({
     "category": "math",
     "source_position": "inline",
     "semantic_family": "notation",
+    "carries": [],
+    "body": "embedded",
+    "reader": "tex",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "inline-math",
       "is_html_native": false,
@@ -4418,6 +4798,13 @@ const _item = Object.freeze({
     "category": "navigation",
     "source_position": "named",
     "semantic_family": "structural-scaffolding",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+      "file",
+    ],
+    "shown": "moved",
     "html_output": {
       "element": "item",
       "is_html_native": false,
@@ -4484,6 +4871,12 @@ const _kbd = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "kbd",
       "is_html_native": true,
@@ -4536,6 +4929,12 @@ const _keywords = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "keywords",
       "is_html_native": false,
@@ -4583,6 +4982,12 @@ const _lang = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "lang",
       "is_html_native": false,
@@ -4630,6 +5035,16 @@ const _lemma = Object.freeze({
     "category": "theorem-family",
     "id_prefix": "lem",
     "semantic_family": "formal-statements",
+    "carries": [
+      "title",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
+    "series": "lemma",
     "html_output": {
       "element": "lemma",
       "is_html_native": false,
@@ -4698,6 +5113,12 @@ const _li = Object.freeze({
     "html_name": "li",
     "category": "block-prose",
     "semantic_family": "primary-prose",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "li",
       "is_html_native": true,
@@ -4748,6 +5169,14 @@ const _library = Object.freeze({
     "category": "storage-hosts",
     "source_position": "named",
     "semantic_family": "stores",
+    "carries": [],
+    "body": "embedded",
+    "reader": "bibliography",
+    "from": [
+      "written",
+      "file",
+    ],
+    "shown": "not-shown",
     "html_output": {
       "element": "library",
       "is_html_native": false,
@@ -4849,6 +5278,12 @@ const _license = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "moved",
     "html_output": {
       "element": "license",
       "is_html_native": false,
@@ -4909,6 +5344,12 @@ const _list = Object.freeze({
     "html_name": "ul",
     "category": "block-prose",
     "semantic_family": "primary-prose",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "ul",
       "is_html_native": true,
@@ -5027,6 +5468,12 @@ const _lost = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "span",
       "is_html_native": false,
@@ -5093,6 +5540,14 @@ const _meta = Object.freeze({
     "source_position": "top",
     "occurs": "once",
     "semantic_family": "declarations-and-metadata",
+    "carries": [
+      "title",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "title-block",
       "is_html_native": false,
@@ -5339,6 +5794,18 @@ const _minipage = Object.freeze({
     "category": "frameables",
     "id_prefix": "mp",
     "semantic_family": "exhibit",
+    "carries": [
+      "title",
+      "caption",
+      "label",
+    ],
+    "body": "embedded",
+    "reader": "enscribe",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
+    "series": "minipage",
     "html_output": {
       "element": "minipage",
       "is_html_native": false,
@@ -5435,6 +5902,12 @@ const _name = Object.freeze({
     "source_position": "named",
     "occurs": "once",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "name",
       "is_html_native": false,
@@ -5487,6 +5960,12 @@ const _nav_group = Object.freeze({
     "category": "navigation",
     "source_position": "named",
     "semantic_family": "structural-scaffolding",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "moved",
     "html_output": {
       "element": "nav-group",
       "is_html_native": false,
@@ -5543,6 +6022,12 @@ const _nav = Object.freeze({
     "category": "navigation",
     "source_position": "top",
     "semantic_family": "structural-scaffolding",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "moved",
     "html_output": {
       "element": "nav",
       "is_html_native": true,
@@ -5597,6 +6082,9 @@ const _note_list = Object.freeze({
     "category": "block-prose",
     "source_position": "named",
     "semantic_family": "aside",
+    "carries": [],
+    "body": "none",
+    "shown": "in-place",
     "authoring": "output-only",
     "html_output": {
       "element": "note-list",
@@ -5662,6 +6150,15 @@ const _note = Object.freeze({
     "id_prefix": "note",
     "source_position": "inline",
     "semantic_family": "aside",
+    "carries": [
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "moved",
+    "series": "note",
     "html_output": {
       "element": "note",
       "is_html_native": false,
@@ -5772,6 +6269,12 @@ const _orcid = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "orcid",
       "is_html_native": false,
@@ -5827,6 +6330,12 @@ const _output = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "output",
       "is_html_native": true,
@@ -5874,6 +6383,12 @@ const _p = Object.freeze({
     "html_name_whole": "emd-p",
     "category": "block-prose",
     "semantic_family": "primary-prose",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "p",
       "is_html_native": true,
@@ -5945,6 +6460,16 @@ const _proof = Object.freeze({
     "category": "theorem-family",
     "id_prefix": "prf",
     "semantic_family": "formal-statements",
+    "carries": [
+      "title",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
+    "series": "proof",
     "html_output": {
       "element": "proof",
       "is_html_native": false,
@@ -6016,6 +6541,16 @@ const _proposition = Object.freeze({
     "category": "theorem-family",
     "id_prefix": "prop",
     "semantic_family": "formal-statements",
+    "carries": [
+      "title",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
+    "series": "proposition",
     "html_output": {
       "element": "proposition",
       "is_html_native": false,
@@ -6084,6 +6619,12 @@ const _publication_date = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "publication-date",
       "is_html_native": false,
@@ -6147,6 +6688,12 @@ const _q = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "quotation-and-sourcing",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "q",
       "is_html_native": true,
@@ -6206,6 +6753,16 @@ const _remark = Object.freeze({
     "category": "theorem-family",
     "id_prefix": "rem",
     "semantic_family": "formal-statements",
+    "carries": [
+      "title",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
+    "series": "remark",
     "html_output": {
       "element": "remark",
       "is_html_native": false,
@@ -6274,6 +6831,12 @@ const _s = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "s",
       "is_html_native": true,
@@ -6338,6 +6901,12 @@ const _samp = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "samp",
       "is_html_native": true,
@@ -6389,6 +6958,12 @@ const _section_subtitle = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "section-subtitle",
@@ -6423,6 +6998,12 @@ const _section_title = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "section-title",
@@ -6465,6 +7046,17 @@ const _section = Object.freeze({
     "category": "sections",
     "id_prefix": "sec",
     "semantic_family": "structural-scaffolding",
+    "carries": [
+      "title",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+      "file",
+    ],
+    "shown": "in-place",
+    "series": "section",
     "html_output": {
       "element": "section",
       "is_html_native": true,
@@ -6621,6 +7213,12 @@ const _strong = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "strong",
       "is_html_native": true,
@@ -6676,6 +7274,12 @@ const _sub_section_subtitle = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "sub-section-subtitle",
@@ -6710,6 +7314,12 @@ const _sub_section_title = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "sub-section-title",
@@ -6752,6 +7362,17 @@ const _sub_section = Object.freeze({
     "category": "sections",
     "id_prefix": "sec",
     "semantic_family": "structural-scaffolding",
+    "carries": [
+      "title",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+      "file",
+    ],
+    "shown": "in-place",
+    "series": "section",
     "html_output": {
       "element": "sub-section",
       "is_html_native": false,
@@ -6902,6 +7523,12 @@ const _sub_sub_section_subtitle = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "sub-sub-section-subtitle",
@@ -6936,6 +7563,12 @@ const _sub_sub_section_title = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "authoring": "generated",
     "html_output": {
       "element": "sub-sub-section-title",
@@ -6978,6 +7611,17 @@ const _sub_sub_section = Object.freeze({
     "category": "sections",
     "id_prefix": "sec",
     "semantic_family": "structural-scaffolding",
+    "carries": [
+      "title",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+      "file",
+    ],
+    "shown": "in-place",
+    "series": "section",
     "html_output": {
       "element": "sub-sub-section",
       "is_html_native": false,
@@ -7128,6 +7772,12 @@ const _sub = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "sub",
       "is_html_native": true,
@@ -7176,6 +7826,12 @@ const _subject = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "subject",
       "is_html_native": false,
@@ -7238,6 +7894,12 @@ const _subtitle = Object.freeze({
     "source_position": "named",
     "occurs": "once",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "subtitle",
       "is_html_native": false,
@@ -7284,6 +7946,12 @@ const _summary = Object.freeze({
     "source_position": "named",
     "occurs": "once",
     "semantic_family": "aside",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "summary",
       "is_html_native": true,
@@ -7336,6 +8004,12 @@ const _sup = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "sup",
       "is_html_native": true,
@@ -7388,6 +8062,18 @@ const _svg = Object.freeze({
     "category": "frameables",
     "id_prefix": "fig",
     "semantic_family": "exhibit",
+    "carries": [
+      "title",
+      "caption",
+      "label",
+    ],
+    "body": "embedded",
+    "reader": "svg",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
+    "series": "figure",
     "html_output": {
       "element": "svg",
       "is_html_native": true,
@@ -7501,6 +8187,20 @@ const _table = Object.freeze({
     "category": "frameables",
     "id_prefix": "tab",
     "semantic_family": "exhibit",
+    "carries": [
+      "title",
+      "caption",
+      "label",
+    ],
+    "body": "embedded",
+    "reader": "rows",
+    "from": [
+      "written",
+      "file",
+      "data",
+    ],
+    "shown": "in-place",
+    "series": "table",
     "html_output": {
       "element": "table",
       "is_html_native": true,
@@ -7649,6 +8349,12 @@ const _term = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "term",
       "is_html_native": false,
@@ -7705,6 +8411,16 @@ const _theorem = Object.freeze({
     "category": "theorem-family",
     "id_prefix": "thm",
     "semantic_family": "formal-statements",
+    "carries": [
+      "title",
+      "label",
+    ],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
+    "series": "theorem",
     "html_output": {
       "element": "theorem",
       "is_html_native": false,
@@ -7782,6 +8498,12 @@ const _title = Object.freeze({
     "source_position": "named",
     "occurs": "once",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "title",
       "is_html_native": false,
@@ -7841,6 +8563,12 @@ const _u = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "u",
       "is_html_native": true,
@@ -7904,6 +8632,12 @@ const _var = Object.freeze({
     "category": "inline-formatting",
     "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "var",
       "is_html_native": true,
@@ -7956,6 +8690,12 @@ const _version = Object.freeze({
     "category": "metadata",
     "source_position": "named",
     "semantic_family": "declarations-and-metadata",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "version",
       "is_html_native": false,
@@ -8004,6 +8744,12 @@ const _xref = Object.freeze({
     "category": "citations-and-references",
     "source_position": "inline",
     "semantic_family": "quotation-and-sourcing",
+    "carries": [],
+    "body": "text",
+    "from": [
+      "written",
+    ],
+    "shown": "in-place",
     "html_output": {
       "element": "xref",
       "is_html_native": false,
@@ -8251,6 +8997,240 @@ export const VOCABULARY = Object.freeze({
   "math": _display_math,  // alias
   "figure": _fig,  // alias
 });
+
+const deepFreeze = (value) => {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const v of Object.values(value)) deepFreeze(v);
+  }
+  return value;
+};
+export const TRAITS = deepFreeze({
+    "carries": {
+      "title": {
+        "content": "title",
+        "summary": "A title of its own, shown with it: an exhibit's title, a section's heading, a statement's name, a glossary entry's term.",
+      },
+      "caption": {
+        "content": "caption",
+        "summary": "A caption, shown with it.",
+      },
+      "label": {
+        "content": "#id",
+        "summary": "A label: a reference can name it by its id.",
+      },
+    },
+    "body": {
+      "text": {
+        "summary": "Ordinary Enscribe writing, part of the page.",
+      },
+      "embedded": {
+        "summary": "A named format, handed whole to that format's reader (readers, below).",
+      },
+      "none": {
+        "summary": "Nothing the author writes: a tag of settings, a list Enscribe fills, a reference Enscribe words.",
+      },
+    },
+    "from": {
+      "written": {
+        "summary": "Written in the tag.",
+      },
+      "file": {
+        "summary": "Read from a file the tag names (`src=`).",
+      },
+      "data": {
+        "summary": "Read from the data block (`src=@name`).",
+      },
+      "computed": {
+        "summary": "Made by running code. Held for later: no entry takes it, and nothing reads it (Ariel, 1 January 2027: Enscribe is a static document format).",
+        "reserved": true,
+      },
+    },
+    "shown": {
+      "in-place": {
+        "summary": "Shown where it is written.",
+      },
+      "moved": {
+        "summary": "Shown elsewhere: a note at the foot, the end or the margin; the license at the end; a menu's tags in the site's menu.",
+      },
+      "not-shown": {
+        "summary": "Not shown: a store other tags read, the document's settings.",
+      },
+    },
+    "readers": {
+      "picture": {
+        "summary": "A picture the browser draws from its file.",
+        "formats": [
+          "png",
+          "jpg",
+          "jpeg",
+          "svg",
+          "gif",
+          "webp",
+        ],
+      },
+      "rows": {
+        "summary": "A table's rows.",
+        "formats": [
+          "csv",
+          "tsv",
+          "json",
+          "yaml",
+          "md",
+        ],
+      },
+      "svg": {
+        "summary": "SVG written in the document.",
+      },
+      "diagram": {
+        "summary": "A diagram's source, drawn by its engine.",
+        "formats": [
+          "mermaid",
+          "abc",
+        ],
+      },
+      "tex": {
+        "summary": "LaTeX mathematics, typeset by KaTeX.",
+      },
+      "code": {
+        "summary": "Code in a programming language, shown as written.",
+      },
+      "enscribe": {
+        "summary": "Enscribe itself, read as a small document of its own: a minipage.",
+      },
+      "bibliography": {
+        "summary": "A list of works, read into the library.",
+        "formats": [
+          "bibtex",
+          "csl-json",
+          "ris",
+          "endnote-xml",
+        ],
+      },
+      "dataset": {
+        "summary": "Data kept for other tags to read.",
+        "formats": [
+          "csv",
+          "tsv",
+          "json",
+        ],
+      },
+    },
+    "series": {
+      "figure": {
+        "label": "Figure",
+        "reference": "figure",
+        "counter": "figure",
+        "setting": "number-figures",
+        "prefix": "fig",
+      },
+      "table": {
+        "label": "Table",
+        "reference": "table",
+        "counter": "table",
+        "setting": "number-tables",
+        "prefix": "tab",
+      },
+      "equation": {
+        "label": null,
+        "reference": "equation",
+        "counter": "equation",
+        "setting": "number-equations",
+        "prefix": "eqn",
+      },
+      "theorem": {
+        "label": "Theorem",
+        "reference": "theorem",
+        "counter": "theorem",
+        "setting": "number-theorems",
+        "prefix": "thm",
+      },
+      "lemma": {
+        "label": "Lemma",
+        "reference": "lemma",
+        "counter": "theorem",
+        "setting": "number-theorems",
+        "prefix": "lem",
+      },
+      "corollary": {
+        "label": "Corollary",
+        "reference": "corollary",
+        "counter": "theorem",
+        "setting": "number-theorems",
+        "prefix": "cor",
+      },
+      "proposition": {
+        "label": "Proposition",
+        "reference": "proposition",
+        "counter": "theorem",
+        "setting": "number-theorems",
+        "prefix": "prop",
+      },
+      "definition": {
+        "label": "Definition",
+        "reference": "definition",
+        "counter": "definition",
+        "setting": "number-definitions",
+        "prefix": "def",
+      },
+      "example": {
+        "label": "Example",
+        "reference": "example",
+        "counter": "example",
+        "setting": "number-examples",
+        "prefix": "ex",
+      },
+      "remark": {
+        "label": "Remark",
+        "reference": "remark",
+        "counter": "remark",
+        "setting": null,
+        "prefix": "rem",
+      },
+      "proof": {
+        "label": "Proof",
+        "reference": "proof",
+        "counter": "proof",
+        "setting": null,
+        "prefix": "prf",
+      },
+      "box": {
+        "label": "Box",
+        "reference": "box",
+        "counter": "box",
+        "setting": "number-boxes",
+        "prefix": "box",
+      },
+      "minipage": {
+        "label": "Minipage",
+        "reference": "minipage",
+        "counter": "minipage",
+        "setting": "number-minipages",
+        "prefix": "mp",
+      },
+      "note": {
+        "label": null,
+        "reference": "note",
+        "counter": "note",
+        "setting": null,
+        "prefix": "note",
+      },
+      "listing": {
+        "label": null,
+        "reference": "listing",
+        "counter": null,
+        "setting": null,
+        "prefix": "code",
+      },
+      "section": {
+        "label": null,
+        "reference": "section",
+        "counter": null,
+        "setting": "number-sections",
+        "prefix": "sec",
+      },
+    },
+  });
 
 export const VOCABULARY_ERRORS = Object.freeze([
 ]);

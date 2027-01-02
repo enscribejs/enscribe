@@ -4,6 +4,11 @@ html_name: emd-remark
 category: theorem-family
 id_prefix: rem
 semantic_family: formal-statements
+carries: [title, label]
+body: text
+from: [written]
+shown: in-place
+series: remark
 html_output:
   element: remark
   is_html_native: false

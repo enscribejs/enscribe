@@ -646,6 +646,7 @@ a new warning, or after which a script that calls the package must change.
 
 ### For code that uses the library
 
+- Each entry of `@enscribejs/ehtml` says what its tag carries (`carries`: a title, a caption, a label), what its body is (`body`: text, embedded, or none) and, where they apply, which reader reads it (`reader`), where it comes from (`from`), where it is shown (`shown`) and which numbered series it belongs to (`series`). The package exports `TRAITS`, which defines every value those fields take, and the series' words, counters, settings and id prefixes.
 - A part of a book kept in its own file says no kind: the vocabulary's `<meta>` has no kind `book-part` (nor `DOC_TYPES`) and no setting `book-part-type`; `enscribeToJats` writes no BITS `<book-part-wrapper>` and refuses a tree whose root is one `<book-part>`; `assembleBookPartContents` takes no `{ inBook }`; `loadRows` has no JATS row `book-part-file`.
 - `buildEnscribePipeline` takes no `toc` or `chapterNav`: a book it writes whole shows its lists by its settings (`applyBookLists`), and a page of a book built as pages is marked by its builder (`ENSCRIBE_BOOK_PAGE`, `render-chapter.js`), which gets its lists from its frame.
 - `buildEnscribePipeline({ intoAnotherPage: true })` says that the document is written into another program's page: the run's `one-chapter-at-a-time` is false, over what the book says. The library's `render`, `renderAsync` and `renderMasterAsync` give it, and so do the functions that write into an element.

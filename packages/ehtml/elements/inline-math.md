@@ -5,6 +5,11 @@ html_words: source
 category: math
 source_position: inline
 semantic_family: notation
+carries: []
+body: embedded
+reader: tex
+from: [written]
+shown: in-place
 html_output:
   element: inline-math
   is_html_native: false

@@ -4,6 +4,11 @@ html_name: emd-corollary
 category: theorem-family
 id_prefix: cor
 semantic_family: formal-statements
+carries: [title, label]
+body: text
+from: [written]
+shown: in-place
+series: corollary
 html_output:
   element: corollary
   is_html_native: false

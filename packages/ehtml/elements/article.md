@@ -4,6 +4,10 @@ html_name: emd-article
 category: document-containers
 source_position: top
 semantic_family: structural-scaffolding
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: article
   is_html_native: true

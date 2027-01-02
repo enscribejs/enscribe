@@ -4,6 +4,9 @@ html_name: emd-endnotes
 list_element: note-list
 category: block-prose
 semantic_family: aside
+carries: []
+body: none
+shown: in-place
 authoring: generated
 html_output:
   element: endnotes

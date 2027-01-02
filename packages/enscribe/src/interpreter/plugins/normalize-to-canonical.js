@@ -143,7 +143,8 @@ export function isBookDocType(docType) {
 // shadowing beyond the vocab keys — the format-word hosts (diagram/table/library/data)
 // plus core names (fig/math/code) a shorthand must not shadow; the rest of the
 // reserved set is the generated vocabulary.
-const HOST_NAMES = new Set(['diagram', 'table', 'library', 'data', 'fig', 'display-math', 'code']);
+// Exported for the test of the vocabulary's tag fields (test/tag-fields.test.js), which holds it to them.
+export const HOST_NAMES = new Set(['diagram', 'table', 'library', 'data', 'fig', 'display-math', 'code']);
 const RESERVED_NAMES = new Set([...Object.keys(VOCABULARY), ...HOST_NAMES]);
 
 // Authoring-alias tagname rewrites, applied at the gate (Group A1.5 below) with #448
@@ -1784,7 +1785,8 @@ function validateSettings(node, file) {
 // languages of the libraries it holds, and those are validated when each inner
 // `<library>` node is visited. The hosts checked here are exactly the ones
 // whose leading positional IS a format word.
-const FORMAT_WORD_HOSTS = ['table', 'diagram', 'library', 'display-math'];
+// Exported for the test of the vocabulary's tag fields (test/tag-fields.test.js), which holds it to them.
+export const FORMAT_WORD_HOSTS = ['table', 'diagram', 'library', 'display-math'];
 
 // Read a host's format word the SAME way its handler reads it, so validation
 // can never disagree with dispatch:

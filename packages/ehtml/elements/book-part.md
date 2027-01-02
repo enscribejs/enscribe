@@ -8,6 +8,10 @@ id_prefix:
     appendix: app
     part: part
 semantic_family: structural-scaffolding
+carries: [title, label]
+body: text
+from: [written, file]
+shown: in-place
 requires-context: book
 html_output:
   element: book-part

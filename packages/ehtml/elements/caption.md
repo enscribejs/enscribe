@@ -5,6 +5,10 @@ category: frameables
 source_position: named
 occurs: once
 semantic_family: exhibit
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: caption
   is_html_native: true

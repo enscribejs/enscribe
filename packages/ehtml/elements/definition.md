@@ -4,6 +4,11 @@ html_name: emd-definition
 category: theorem-family
 id_prefix: def
 semantic_family: formal-statements
+carries: [title, label]
+body: text
+from: [written]
+shown: in-place
+series: definition
 html_output:
   element: definition
   is_html_native: false

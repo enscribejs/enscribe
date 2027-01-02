@@ -4,6 +4,10 @@ html_name: emd-book
 category: document-containers
 source_position: top
 semantic_family: structural-scaffolding
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: book
   is_html_native: false

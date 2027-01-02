@@ -3,6 +3,9 @@ semantic_role: hr
 html_name: hr
 category: block-prose
 semantic_family: structural-scaffolding
+carries: []
+body: none
+shown: in-place
 html_output:
   element: hr
   is_html_native: true

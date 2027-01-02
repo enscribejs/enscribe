@@ -46,6 +46,26 @@ It can contain multiple paragraphs and other content like
 >
 </minipage>
 
+<``` #code:sh-aside-4 enscribe |
+<aside #box:why |
+<title | Why the count changed>
+<caption | From the 2019 survey.>
+The herd was counted twice that year.
+>
+```>
+
+<minipage #mp:sh-aside-4 -numbered>
+<aside #box:why |
+<title | Why the count changed>
+<caption | From the 2019 survey.>
+The herd was counted twice that year.
+>
+</minipage>
+
+<i | A box's title and caption are tags that open its text, in either order
+(reply 40-137): the text after the bar is the box's content. A box shows
+neither unless its author writes it. Its label numbers it ("Box 1.").>
+
 <## Arguments ##>
 
 <table md>
@@ -57,6 +77,8 @@ It can contain multiple paragraphs and other content like
 | `+numbered` / `-numbered` | flag |  | Whether this box is numbered; with no flag, the document's `number-boxes` setting decides, then whether it has a label. |
 | `+border` / `-border` | flag | default on | Whether the box is drawn with an outline; `-border` takes it away. |
 </table>
+
+Enscribe reads the old spelling <`title=`> as <`<title>`>, with a run warning, until 0.7.0, which no longer reads it. Enscribe reads the old spelling <`caption=`> as <`<caption>`>, with a run warning, until 0.7.0, which no longer reads it.
 
 <# #sec:sh-details | <`<details>`> #>
 

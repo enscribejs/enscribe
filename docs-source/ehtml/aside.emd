@@ -16,6 +16,8 @@ The author steps aside in their own secondary voice — notes, boxed asides, and
 | `+border` / `-border` | flag | default on | Whether the box is drawn with an outline; `-border` takes it away. |
 </table>
 
+Enscribe reads the old spelling <`title=`> as <`<title>`>, with a run warning, until 0.7.0, which no longer reads it. Enscribe reads the old spelling <`caption=`> as <`<caption>`>, with a run warning, until 0.7.0, which no longer reads it.
+
 Produced by: canonical <`<aside>`>.
 
 In HTML: <`<emd-aside>`>. Its flags and settings are attributes of the same names. A flag that is off has the value false: <`numbered="false"`>. Its title and caption are child tags, <`<emd-title>`> and <`<emd-caption>`>.
@@ -55,6 +57,26 @@ It can contain multiple paragraphs and other content like
 <strong | emphasis> and inline references.
 >
 </minipage>
+
+<``` #code:eh-aside-4 enscribe |
+<aside #box:why |
+<title | Why the count changed>
+<caption | From the 2019 survey.>
+The herd was counted twice that year.
+>
+```>
+
+<minipage #mp:eh-aside-4 -numbered>
+<aside #box:why |
+<title | Why the count changed>
+<caption | From the 2019 survey.>
+The herd was counted twice that year.
+>
+</minipage>
+
+<i | A box's title and caption are tags that open its text, in either order
+(reply 40-137): the text after the bar is the box's content. A box shows
+neither unless its author writes it. Its label numbers it ("Box 1.").>
 
 <# #eh-details | <`<details>`> #>
 

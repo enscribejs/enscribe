@@ -61,8 +61,8 @@ export function run() {
   }
   console.log('PASS: unclosed-html — a closer that comes only on a later line leaves the opener open, as the spec looks for it on its own line');
 
-  // Not an opener left open: escaped, in a code span, closed (a comment over lines included), a tag over lines whose
-  // quotes close, a lone `<` in prose, and a tag that lacks only its `>`.
+  // Not an HTML opener left open: escaped, in a code span, closed (a comment over lines included), a tag over lines whose
+  // quotes close, a lone `<` in prose, and a tag that lacks only its `>` (an Enscribe opener left open, below).
   const silent = {
     'escaped': 'Text \\<!-- not a comment\n',
     'in a code span': 'Text `<!-- a` and `<?x` here.\n',
@@ -70,14 +70,27 @@ export function run() {
     'a comment closed on a later line of its paragraph': 'Text <!-- a\nb --> after.\n',
     'a tag over two lines whose quotes close': 'Text <span title="x"\nclass="y">words</span> after.\n',
     'a lone < in prose': 'Use a < b and c > d.\n',
-    'a quoted value that closes': 'Text <span title="x" and more\n',
-    'a quoted value that closes after emphasis': 'Use <a title="x *em* y" words.\n',
   };
   for (const [what, source] of Object.entries(silent)) {
     const { warnings } = render(source);
     assert.ok(!warnings.some((w) => /opens an HTML|opens a (declaration|processing|CDATA)/.test(w)), `${what}: no warning about an HTML opener — ${warnings}`);
   }
   console.log('PASS: unclosed-html — an escaped opener, one in a code span, a closed one and a lone < have no warning');
+
+  // A tag whose quoted value closes and which lacks only its `>` is no HTML opener left open: it is an Enscribe opener
+  // whose settings reach the end of their paragraph, left open, shown as typed, and the run says so by the tags' own rule
+  // (#1152; replies 104 and 106 to session 41). Read here, not by `render`, whose rules the last check counts.
+  const advice = 'tag has no closing `>`, so it is shown as typed: write `\\<` or a space after the `<` where it is no tag';
+  for (const [what, source, opener, shown] of [
+    ['a quoted value that closes', 'Text <span title="x" and more\n', '1:6 <span', 'Text &#x3C;span title='],
+    ['a quoted value that closes after emphasis', 'Use <a title="x *em* y" words.\n', '1:5 <a', 'Use &#x3C;a title='],
+  ]) {
+    const file = buildEnscribePipeline({ embedResources: false }).processSync(new VFile({ path: '/tmp/unclosed-html.emd', value: source }));
+    assert.deepEqual(file.messages.map((m) => `${m.line}:${m.column} ${m.reason}`), [`${opener} — ${advice}`], `${what}: the warning of an opener left open`);
+    assert.deepEqual(file.messages.map((m) => m.ruleId), ['tag-error'], `${what}: by the tags' rule`);
+    assert.ok(String(file).includes(shown) && !String(file).includes('tag-error'), `${what}: shown as typed, no flag on the page`);
+  }
+  console.log('PASS: unclosed-html — a tag that lacks only its `>` is an Enscribe opener left open, shown as typed, with its warning');
 
   // The opener is words of the page for every step that reads words: a heading keeps its characters in its address.
   {

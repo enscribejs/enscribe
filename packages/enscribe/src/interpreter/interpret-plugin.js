@@ -22,7 +22,6 @@
 // their <p> kept. The hast converter here consumes that content as-is — it does
 // NOT re-decide the unwrap (doing so would undo the flow wrap).
 
-import { isShownAsTyped } from '../core/as-typed.js';
 import { mapAttributes } from '../core/map-attributes.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { htmlEmit, aggregateHtmlProps } from './lib/html-emit.js';
@@ -41,7 +40,7 @@ import {
 import { xrefMarkerHandler, xrefErrorHandler } from './handlers/xref.js';
 import { citeMarkerHandler, citeErrorHandler, bibliographyHandler, libraryErrorHandler } from './handlers/cite.js';
 import { assetErrorHandler } from './handlers/asset.js';
-import { includeErrorHandler, masterSrcErrorHandler, placementPlaceholderHandler, shownAsTypedHandler } from './handlers/include.js';
+import { includeErrorHandler, masterSrcErrorHandler, placementPlaceholderHandler } from './handlers/include.js';
 import { convertChildren } from './lib/ast-helpers.js';
 // resolveVocabKey is no longer needed at runtime: the normalize-to-canonical
 // gate (interpreter/plugins/normalize-to-canonical.js) rewrites
@@ -76,7 +75,6 @@ const INTERNAL_REGISTRY = new Map([
   ['__include-error',  includeErrorHandler], // #424: failed <include> splice (cycle / unloadable)
   ['__master-src-error', masterSrcErrorHandler], // #413 S1: missing structural child (<chapter/section/… src>)
   ['__placement-placeholder', placementPlaceholderHandler], // #413 S3: a produces-nothing placement marker
-  ['__shown-as-typed', shownAsTypedHandler], // a tag with no meaning where it stands, as typed (a <config> in a part's own file)
 ]);
 
 // Wrap the build-time-generated VOCABULARY object as a Map at module load,
@@ -114,9 +112,6 @@ export function createEnscribeTagHandler(opts = {}) {
     // Pre-dispatch: internal nodes created by structural plugins (no vocab entry).
     const internalFn = INTERNAL_REGISTRY.get(node.tagname);
     if (internalFn) return internalFn(state, node);
-    // A tag with no meaning where it stands, marked and said by the step that found it (core/as-typed.js): written as
-    // typed, as a tag the vocabulary does not hold is.
-    if (isShownAsTyped(node)) return makeUnknownElement(state, node);
 
     // Direct vocabulary lookup: by this point in the pipeline, the
     // normalize-to-canonical gate has rewritten every sigil tagname to its

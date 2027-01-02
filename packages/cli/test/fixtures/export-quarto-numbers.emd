@@ -49,13 +49,15 @@ x,y
 1,2
 </table>
 
-<table #tab:fit csv caption="The fit.">
+<table #tab:fit csv>
+<caption | The fit.>
 term,value
 a,1
 b,2
 </table>
 
-<table #tab:data csv caption="The data.">
+<table #tab:data csv>
+<caption | The data.>
 x,y
 3,4
 </table>

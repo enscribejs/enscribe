@@ -20,7 +20,8 @@ every cell reads the same way in both tables.
 | A literal pipe      | a \| b                                 |
 | A footnote          | text<note>A footnote in a cell.</note> |
 
-<table #tab:tagged md caption="The same rows, tagged">
+<table #tab:tagged md>
+<caption | The same rows, tagged>
 | Construct           | Example                                |
 | ------------------- | -------------------------------------- |
 | Emphasis            | *stressed* and **strong**              |
@@ -38,13 +39,15 @@ every cell reads the same way in both tables.
 A Markdown table always reads its cells. The flags that opt a data table in or out are accepted
 on the tag and have no effect:
 
-<table md -parse-text caption="With -parse-text">
+<table md -parse-text>
+<caption | With -parse-text>
 | Flag        | Cell     |
 | ----------- | -------- |
 | -parse-text | *italic* |
 </table>
 
-<table md +parse-text caption="With +parse-text">
+<table md +parse-text>
+<caption | With +parse-text>
 | Flag        | Cell     |
 | ----------- | -------- |
 | +parse-text | *italic* |

@@ -4,7 +4,7 @@ The document’s skeleton — containers, regions, sections, the website page-se
 
 <## Specification ##>
 
-<`category`> <`document-containers`> · eHTML <`<article>`> · JATS <`article`> (maps) · <`content`> <`empty`> → <`<document>`>
+<`category`> <`document-containers`> · eHTML <`<article>`> · JATS <`article`> (maps) · <`content`> <`empty`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -113,7 +113,7 @@ In HTML: an author does not write it. Enscribe makes it.
 
 <## Specification ##>
 
-<`category`> <`document-containers`> · eHTML <`<book>`> · JATS <`book`> (maps) · <`content`> <`empty`> → <`<document>`>
+<`category`> <`document-containers`> · eHTML <`<book>`> · JATS <`book`> (maps) · <`content`> <`empty`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |

@@ -31,6 +31,7 @@ enscribe_attributes:
         never a person's name. A `<title>` written inside is not its name: it is
         flagged, on the page and in the run; so is a second name (`name=` and a
         `<name>` child): the first is its name.
+        It is retired (Ariel, 1 January 2027, 09:47: "I'm going with losing the quoted forms"; retired_spellings, below): read as the <name> tag with a run warning until 0.7.0.
   booleans:
     numbered:
       summary: "Whether this definition is numbered; with no flag, the document's `number-definitions` setting decides, then whether it has a label."
@@ -53,12 +54,17 @@ jats_counterpart:
     content-type: definition
   notes: |
     JATS <statement content-type="definition">.
+retired_spellings:
+  - written: name=
+    now: '<name>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <definition #def:group | A *group* is a set with an associative binary operation, identity, and inverses.>
     ehtml: '<definition id="def:group"><definition-label>Definition 1.</definition-label><p>A <i>group</i> is a set with an associative binary operation, identity, and inverses.</p></definition>'
   - source: |
-      <definition name="Group" #def:group>
+      <definition #def:group>
+      <name | Group>
       A *group* is a set $G$ together with a binary operation
       $\cdot$ satisfying associativity, identity, and inverses.
       </definition>

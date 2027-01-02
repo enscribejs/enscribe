@@ -65,7 +65,8 @@ The procedure has three steps:
 <li> Inspect their distribution.
 </list>
 
-<table csv caption="Residual summary." |
+<table csv |
+<caption | Residual summary.>
 stat,value
 mean,0.01
 sd,0.98>
@@ -86,7 +87,8 @@ The procedure has three steps:
 <li> Inspect their distribution.
 </list>
 
-<table csv caption="Residual summary." |
+<table csv |
+<caption | Residual summary.>
 stat,value
 mean,0.01
 sd,0.98>

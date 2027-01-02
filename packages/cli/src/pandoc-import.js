@@ -2678,7 +2678,10 @@ function writeTable(n, taken, attrs) {
   const booleans = { ...placed('table', attrs).booleans };
   if (!headRow) booleans.headers = false;
   if (parseAll) booleans['parse-text'] = true;
-  return withParts(makeOpaqueTag('table', csv, { contentHandler: 'table', positional: ['csv'], id: attrs.id ?? null, kwargs, booleans }), parts);
+  // The rows stand on lines of their own, as the reader gives a table's rows read from a file (`<table csv>`, a line
+  // ending, the rows, a line ending): the writer then writes a caption carried beside them first in the body, on a line
+  // of its own, and the rows after it, as written from a file.
+  return withParts(makeOpaqueTag('table', `\n${csv}\n`, { contentHandler: 'table', positional: ['csv'], id: attrs.id ?? null, kwargs, booleans }), parts);
 }
 
 /** A tag carrying `parts` beside its body kept as written, where it has any. */

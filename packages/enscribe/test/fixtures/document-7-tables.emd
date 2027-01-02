@@ -7,7 +7,7 @@
 
 A numbered table with caption from inline CSV:
 
-<table #tab:csv csv caption="Greek letters and values" | key,value,notes
+<table #tab:csv csv | <caption | Greek letters and values> key,value,notes
 alpha,1,First entry
 beta,2,Second entry
 gamma,3,"Quoted, third"
@@ -26,13 +26,13 @@ D	E	F
 
 A JSON table from an array of objects:
 
-<table #tab:json json caption="Coordinates" | [{"x": 1, "y": 2}, {"x": 3, "y": 4}]>
+<table #tab:json json | <caption | Coordinates> [{"x": 1, "y": 2}, {"x": 3, "y": 4}]>
 
 <section | YAML>
 
 A YAML table from a sequence of mappings:
 
-<table #tab:yaml yaml caption="YAML data" | - name: Alice
+<table #tab:yaml yaml | <caption | YAML data> - name: Alice
   score: 95
 - name: Bob
   score: 87
@@ -40,7 +40,7 @@ A YAML table from a sequence of mappings:
 
 <section | Markdown pipe table>
 
-<table #tab:md md caption="Pipe table" | | Symbol | Meaning |
+<table #tab:md md | <caption | Pipe table> | Symbol | Meaning |
 |--------|---------|
 | F      | Force   |
 | m      | Mass    |
@@ -57,11 +57,11 @@ and <xref @tab:md> for the markdown pipe table.
 
 A table loaded from an external CSV file:
 
-<table #tab:src csv src=sample-data.csv caption="From file" | >
+<table #tab:src csv src=sample-data.csv | <caption | From file> >
 
 <section | Unnumbered table>
 
-<table #tab:unnumbered csv -numbered caption="Unnumbered" | a,b
+<table #tab:unnumbered csv -numbered | <caption | Unnumbered> a,b
 1,2
 >
 

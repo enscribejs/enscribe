@@ -95,14 +95,35 @@ arguments don't"). This plugin is the one place an attribute becomes content, fo
   caption"). What is left of the body is the body, and what reads the body reads it: the table's
   one read or the gate for Markdown rows, the browser, the diagram's engine, the minipage's own
   run. A minipage's caption is read here, with the document around it, as its `caption=` is: it
-  is not a part of the minipage's document. Which tag's body may open with which child, the caller
-  says (`leadingChildOf`, handed in beside `contentAttributesOf` and kept beside it in the gate's
-  module): an exhibit whose body the parser keeps as written opens with its `<caption>`.
+  is not a part of the minipage's document. Which tag's body may open with which children, the
+  caller says (`leadingChildrenOf`, handed in beside `contentAttributesOf` and kept beside it in the
+  gate's module): an exhibit opens with its `<title>` and its `<caption>`, in either order, and a
+  statement with its `<name>` (below). Each is taken in turn, one of each name.
   A shorthand the gate rewrites later (`<csv>`, `<mermaid>`) is such an element under its own
   name, so the reading, which runs before the gate, needs no rewrite to see it. This plugin names
   no tag. The child is taken only when it is the first thing in the body, past blank lines, and a
   whole tag; what follows it on its line is the body's (ruled 2026-12-22, #676):
   `<svg | <caption | A dot><circle r="4" />>` is the caption "A dot" and a drawing of the circle.
+- **A child that opens the text.** The same rule holds for a body that is content (rule A, reply
+  40-132, from Ariel's "Why would we have different machinery for captions under different
+  exhibits?" and "no fragile or local rules"): an exhibit's `<title>` and `<caption>`, and a
+  statement's `<name>`, that open the text inside the tag are its title, its caption and its
+  name, in the short form as in the long form. A child written on a line of its own stands first
+  already; one that opens the first paragraph leaves it and stands first, and the space after it
+  goes; then the next, one of each name. So `<theorem #thm:p | <name | Pythagoras> The square.>` is
+  a theorem named "Pythagoras" whose text is "The square.", `<fig src=cup.png | <caption | A cup.>
+  Taken at noon.>` a picture captioned "A cup." whose body is "Taken at noon.", and `<aside |
+  <title | Why> <caption | A note.> The text.>` a box with the title "Why", the caption "A note."
+  and the text "The text.". `leadingChildrenOf` says which children open which tag: an exhibit,
+  one of the frameable elements (`core/frameable-elements.js`: a figure, a table, a drawing, a
+  diagram, a frame, a box and a minipage), opens with its `<title>` and its `<caption>`, and an
+  entry of the category `theorem-family` with its `<name>`. A box is an exhibit (Ariel, 1
+  January, 16:49: "asides can have titles and captions and labels"; reply 40-137); the text after
+  its bar is its content, and its title and caption are the tags that open it. A `<name>` an
+  author meant as a person's name, at the very start of a statement's text, is read as the
+  statement's name; text that is to open with a person's name puts a word before it, or writes the
+  name without the tag. A second child of a name, one read from the attribute as well, is the
+  gate's to say, as a second one on a line of its own is.
 - **One of each.** An element has one child of each name. Where one was read from its attribute,
   the child that opens its body is taken out of the body all the same, so that the body holds only
   what the body is, but it is set aside: it goes on the tag in `setAside`, not in `parts`, so no

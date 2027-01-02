@@ -35,7 +35,8 @@ and `<abc>` share the `figure` counter with `<fig>`.
 
 A standalone CSV with a table cross-reference:
 
-<csv #tab:salaries caption="Software engineer salary by level">
+<csv #tab:salaries>
+<caption | Software engineer salary by level>
 level,median,p90
 junior,90000,120000
 senior,160000,210000
@@ -44,7 +45,8 @@ staff,260000,340000
 
 A mermaid diagram on the figure counter:
 
-<mermaid #fig:flow caption="Compilation flow">
+<mermaid #fig:flow>
+<caption | Compilation flow>
 graph LR
   A[Source] --> B[Parser]
   B --> C[AST]
@@ -63,7 +65,8 @@ Slice 3b's theorem-family handler renders the "Theorem N (Name)." label
 spans that slice 3a left deferred (the registry-side numbering landed in
 3a; the visible labels in 3b).
 
-<theorem #thm:fundamental name="Fundamental Theorem of Arithmetic">
+<theorem #thm:fundamental>
+<name | Fundamental Theorem of Arithmetic>
 Every integer greater than 1 either is prime itself or is the product
 of prime numbers, and that this product is unique up to ordering.
 </theorem>

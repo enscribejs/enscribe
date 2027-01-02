@@ -64,9 +64,10 @@ export function run_tests() {
         'See @tbl-towns, @tbl-night and @tbl-years.', ''].join('\n'),
     }, 'tables.qmd');
     assert.equal(code, 0, said);
-    assert.match(emd, /<table #tab:towns [^>]*caption="Stops by town"/, emd);
-    assert.match(emd, /<table #tab:night [^>]*caption="Stops by night"/, emd);
-    assert.match(emd, /<table #tab:years [^>]*caption="Counts by year"/, emd);
+    // A caption is written first in the table's body (caption= is retired, reply 40-128).
+    assert.match(emd, /<table #tab:towns [^>]*>\n<caption \| Stops by town>\n/, emd);
+    assert.match(emd, /<table #tab:night [^>]*>\n<caption \| Stops by night>\n/, emd);
+    assert.match(emd, /<table #tab:years [^>]*>\n<caption \| Counts by year>\n/, emd);
     assert.ok(!/^Stops by (town|night)$/m.test(emd), `no caption is left as a paragraph:\n${emd}`);
     assert.deepEqual(unreached(emd), [], emd);
     assert.ok(!BLOCK_NOT_KEPT.test(said), `nothing is said of the block round a table: ${said}`);
@@ -102,7 +103,7 @@ export function run_tests() {
     assert.match(emd, /<``` \.cell r \|\nknitr::kable\(head\(cars\)\)\s*```>\s*The first cars/, emd);
     assert.ok(!idsOf(emd).has('tab:model'), `no table, so no table's label:\n${emd}`);
     assert.match(said, /holds no table/, said);
-    assert.match(emd, /<table #tab:more [^>]*caption="More caption"[^]*?<\/table>\s*A note under the table\./, emd);
+    assert.match(emd, /<table #tab:more [^>]*>\n<caption \| More caption>\n[^]*?<\/table>\s*A note under the table\./, emd);
     assert.match(said, /blocks other than the table/, said);
   });
 
@@ -226,7 +227,7 @@ export function run_tests() {
     assert.match(emd, /<fig #fig:both src=cup\.png[^>|]*\| Paragraph caption\.>/, emd);
     assert.match(said, /A figure's classes, and its image's title, `height` and other attributes, are not kept\./, said);
     // The block's caption wins, as in Quarto; the table's own stands after it, and is said.
-    assert.match(emd, /<table #tab:two [^>]*caption="Outer caption\."[^]*?<\/table>\s*Inner caption/, emd);
+    assert.match(emd, /<table #tab:two [^>]*>\n<caption \| Outer caption\.>\n[^]*?<\/table>\s*Inner caption/, emd);
     assert.match(said, /blocks other than the table/, said);
     // A reference to what a passage left out held finds no target, and the run says so.
     assert.match(said, /The id of what a passage left out holds \(`#fig:print`\) is not kept/, said);

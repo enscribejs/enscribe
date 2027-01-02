@@ -251,6 +251,36 @@ export async function run_tests() {
       assert.ok(text.includes('theme=modern'), 'a choice is written in the source');
     });
 
+    // ── #1153: the gear's Theme menu and the page's look have two names ─────────────────────────────────
+    // The live page shows a look in the head in a style it finds by its id (`enscribe-doc-theme`, browser.js showTokens),
+    // and the gear's rows had ids of the form `enscribe-doc-<setting>`, the Theme menu's the same. With the gear open and
+    // the page in the default look, a change drawn beside the source removed the Theme menu, and a theme picked in it
+    // emptied it and wrote the theme's CSS into it. Seen in Chrome first (the report of theme-menu-own-id).
+    await inPage(built.pages.get('about.html'), 'about.html', async (document) => {
+      let text; let type;
+      await editBuiltPage({ page: told(built.pages.get('about.html')), source: JSON.parse(built.files.get('about.enscribe-source.json')), references, mode: 'side',
+        editorFactory: async () => ({ mount(el, { value, onChange }) { text = value; type = (next) => { text = next; onChange(next); }; return { setValue: type }; } }) });
+      const gear = document.querySelector('details.enscribe-shell-settings');
+      gear.open = true; await new Promise((r) => setTimeout(r, 5));
+      const menu = () => gear.querySelector('select[data-doc="theme"]');
+      assert.equal(menu()?.options.length, 4, 'the Theme menu offers its four choices');
+      // A change drawn beside the source, in the default look (the page draws a moment after the last keystroke): the
+      // Theme menu stays.
+      type(text.replace('Change me.', 'Changed.'));
+      await new Promise((r) => setTimeout(r, 600));
+      assert.ok(document.querySelector('[data-edit-pane="preview"]').textContent.includes('Changed.'), 'the change is drawn beside the source');
+      assert.equal(menu()?.options.length, 4, 'after a draw in the default look, the Theme menu is still there, with its four choices');
+      // A theme picked: the menu keeps its choices, and the look goes into the head.
+      menu().value = 'modern'; menu().dispatchEvent(new document.defaultView.Event('change'));
+      await new Promise((r) => setTimeout(r, 600));
+      assert.ok(text.includes('theme=modern'), 'the choice is written in the source');
+      assert.equal(menu()?.options.length, 4, 'after a theme is picked, the Theme menu keeps its four choices');
+      assert.equal(menu()?.value, 'modern', 'and shows the one picked');
+      assert.ok(/Modern theme/.test(document.head.querySelector('style#enscribe-doc-theme')?.textContent ?? ''), 'the look is a style in the head');
+      assert.equal(document.querySelectorAll('[id="enscribe-doc-theme"]').length, 1, 'one element has the look\'s id');
+    });
+    console.log('PASS: editable website — the gear\'s Theme menu and the page\'s look have two names: a draw keeps the menu, and a theme picked goes into the head (#1153)');
+
     // ── A book's chapter keeps its address when its title changes ──────────────────────────────────────
     await inPage(built.pages.get('guide/second.html'), 'guide/second.html', async (document) => {
       let type;

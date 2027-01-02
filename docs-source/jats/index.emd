@@ -150,7 +150,8 @@ know it would become JATS, and nothing in the JATS had to be written by hand.
 
 Most routes to JATS go <i | through a conversion you do not control>:
 
-<table #tab:workflows csv caption="Three routes from authoring to JATS.">
+<table #tab:workflows csv>
+<caption | Three routes from authoring to JATS.>
 Route,How JATS is reached,Who controls the mapping
 LaTeX → JATS,A converter (Pandoc) or a publisher's in-house pipeline,The tool / the publisher
 Word → JATS,A publisher's conversion service,The publisher

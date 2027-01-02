@@ -762,7 +762,8 @@ function errorNodesKeepTheirSource() {
     'Alpha <u | ^{}> bravo.\n',                           // the same error as the WHOLE content of a tag inside a paragraph
     '<meta>\n<title | ^{}>\n</meta>\n\nAlpha.\n',         // …and of a tag at block position
     '<aside | never closed\n\nand more text.\n',            // block: a pipe tag that never closes (source variant)
-    '<article>\n\nBody text with no closing tag.\n',        // block: a long-form opener that never closes (tag-fields variant)
+    '<aside>\n\nBody text with no closing tag.\n',          // block: a long-form opener that never closes (tag-fields variant;
+                                                            // an <article> is read by no place, so it is words: source_position none)
   ];
   const errorNodes = (tree) => [...nodesOf(tree)].filter(isError).map((node) => node.source ?? node.content);
   for (const source of sources) {

@@ -2,17 +2,19 @@
 // notes/specs/frameable.md, "What a frameable holds beside its caption"; recursive-content-spec.md, "A body kept as
 // written" and "One of each"; svg.md, diagram.md, minipage.md).
 //
-// Every exhibit whose body is kept as written takes its caption from caption= or from a whole <caption> tag that is the
-// first thing in its body, whatever follows it on its line: a table, a drawing, a diagram and a minipage. The two forms
-// give the same page. An exhibit has one caption: with caption= written too, the <caption> in the body is not shown,
-// and is said. A <caption> further down is what the body makes of it. #668's flag, which told an author to write the
-// caption in the caption attribute, is gone. A minipage's caption is the box's own, not a part of its document.
+// Every exhibit whose body is kept as written takes its caption from a whole <caption> tag that is the first thing in
+// its body, whatever follows it on its line: a table, a drawing, a diagram and a minipage. caption=, its retired
+// spelling (reply 40-128), gives the same page, with a run warning until 0.7.0. An exhibit whose body is content takes
+// the same opening <caption> (rule A, reply 40-132; opening-child.test.js). An exhibit has one caption: with caption=
+// written too, the <caption> in the body is not shown, and is said. A <caption> further down is what the body makes of
+// it. #668's flag, which told an author to write the caption in the caption attribute, is gone. A minipage's caption
+// is the box's own, not a part of its document.
 //
 // Every input here is written for this test.
 
 import assert from 'node:assert/strict';
 import { VFile } from 'vfile';
-import { buildEnscribePipeline, leadingChildOf } from '../src/interpreter/index.js';
+import { buildEnscribePipeline, leadingChildrenOf } from '../src/interpreter/index.js';
 
 const HEAD = '<meta type=article>\n<title | Captions>\n</meta>\n\n';
 const EXHIBIT_LINE = 5;   // the first line after HEAD
@@ -32,20 +34,24 @@ const reasons = (r) => JSON.stringify(r.messages.map((m) => m.reason));
 const CASES = [];
 const test = (name, fn) => CASES.push([name, fn]);
 
-// ── The hook names the child for every exhibit whose body is kept as written ─────────────────────────────
+// ── The hook names the child for every exhibit and every statement (rule A, reply 40-132) ─────────────────────
 
-test('the hook names <caption> for every exhibit whose body is kept as written, a shorthand under its own name', () => {
+test('the hook names <title> and <caption> for every exhibit, a box and a shorthand under its own name too, and <name> for every statement', () => {
   const tag = (tagname, content = '\nx\n', positional = []) => ({ type: 'enscribeTag', tagname, positional, content });
-  for (const tagname of ['table', 'csv', 'tsv', 'svg', 'diagram', 'mermaid', 'abc', 'minipage']) {
-    assert.equal(leadingChildOf(tag(tagname)), 'caption', tagname);
+  // An aside is an exhibit (reply 40-137: "asides can have titles and captions and labels").
+  for (const tagname of ['table', 'csv', 'tsv', 'svg', 'diagram', 'mermaid', 'abc', 'minipage', 'fig', 'figure', 'frame', 'aside']) {
+    assert.deepEqual(leadingChildrenOf(tag(tagname)), ['title', 'caption'], tagname);
+  }
+  for (const tagname of ['theorem', 'lemma', 'corollary', 'proposition', 'definition', 'example', 'proof', 'remark']) {
+    assert.deepEqual(leadingChildrenOf(tag(tagname)), ['name'], tagname);
   }
   // A table with no format word, no rows written in HTML and no src= (reply 11: #668's flag still reached it).
-  assert.equal(leadingChildOf(tag('table', '\n<caption | Only a caption>\n')), 'caption', 'a table with nothing else');
+  assert.deepEqual(leadingChildrenOf(tag('table', '\n<caption | Only a caption>\n')), ['title', 'caption'], 'a table with nothing else');
 });
 
-test('the hook names nothing for an exhibit whose body is content, or a tag that is no exhibit', () => {
-  for (const tagname of ['fig', 'frame', 'aside', 'p', 'dataset', 'code-block']) {
-    assert.equal(leadingChildOf({ type: 'enscribeTag', tagname, positional: [], content: '\nx\n' }), null, tagname);
+test('the hook names nothing for a caption, a title or a name itself, or a tag that is no exhibit and no statement', () => {
+  for (const tagname of ['caption', 'name', 'title', 'p', 'dataset', 'code-block']) {
+    assert.deepEqual(leadingChildrenOf({ type: 'enscribeTag', tagname, positional: [], content: '\nx\n' }), [], tagname);
   }
 });
 
@@ -166,7 +172,10 @@ for (const [tagname, source] of Object.entries(BOTH)) {
     const said = r.messages.filter((m) => m.reason === twoCaptions(tagname));
     assert.equal(said.length, 1, reasons(r));
     assert.deepEqual([said[0].line, said[0].source, said[0].ruleId], [EXHIBIT_LINE, 'frameable', 'two-captions']);
-    assert.deepEqual(r.messages.filter((m) => m.reason !== twoCaptions(tagname)), [], 'nothing else is said');
+    // caption= is a retired spelling (reply 40-128): the run says so, once, beside the second caption.
+    const old = r.messages.filter((m) => m.ruleId === 'retired-spelling');
+    assert.deepEqual(old.map((m) => [m.line, m.source]), [[EXHIBIT_LINE, 'normalize-to-canonical']], reasons(r));
+    assert.deepEqual(r.messages.filter((m) => m.reason !== twoCaptions(tagname) && m.ruleId !== 'retired-spelling'), [], 'nothing else is said');
   });
 }
 

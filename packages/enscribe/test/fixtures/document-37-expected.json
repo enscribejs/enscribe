@@ -958,28 +958,28 @@
                           "value": "Body content here.",
                           "position": {
                             "start": {
-                              "line": 51,
+                              "line": 52,
                               "column": 1,
-                              "offset": 1715
+                              "offset": 1717
                             },
                             "end": {
-                              "line": 51,
+                              "line": 52,
                               "column": 19,
-                              "offset": 1733
+                              "offset": 1735
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 51,
+                          "line": 52,
                           "column": 1,
-                          "offset": 1715
+                          "offset": 1717
                         },
                         "end": {
-                          "line": 51,
+                          "line": 52,
                           "column": 19,
-                          "offset": 1733
+                          "offset": 1735
                         }
                       }
                     },
@@ -1008,14 +1008,14 @@
                           "value": "Numbered frame",
                           "position": {
                             "start": {
-                              "line": 50,
-                              "column": 29,
-                              "offset": 1698
+                              "line": 51,
+                              "column": 12,
+                              "offset": 1701
                             },
                             "end": {
-                              "line": 50,
-                              "column": 43,
-                              "offset": 1712
+                              "line": 51,
+                              "column": 26,
+                              "offset": 1715
                             }
                           }
                         }
@@ -1033,28 +1033,28 @@
                       "value": "The numbered frame is figure 4 in the document figure sequence.",
                       "position": {
                         "start": {
-                          "line": 54,
+                          "line": 55,
                           "column": 1,
-                          "offset": 1744
+                          "offset": 1746
                         },
                         "end": {
-                          "line": 54,
+                          "line": 55,
                           "column": 64,
-                          "offset": 1807
+                          "offset": 1809
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 54,
+                      "line": 55,
                       "column": 1,
-                      "offset": 1744
+                      "offset": 1746
                     },
                     "end": {
-                      "line": 54,
+                      "line": 55,
                       "column": 64,
-                      "offset": 1807
+                      "offset": 1809
                     }
                   }
                 }
@@ -1085,14 +1085,14 @@
                           "value": "Title wiring",
                           "position": {
                             "start": {
-                              "line": 56,
+                              "line": 57,
                               "column": 12,
-                              "offset": 1820
+                              "offset": 1822
                             },
                             "end": {
-                              "line": 56,
+                              "line": 57,
                               "column": 24,
-                              "offset": 1832
+                              "offset": 1834
                             }
                           }
                         }
@@ -1122,14 +1122,14 @@
                       "value": "The slice-3b frameable surface declared ",
                       "position": {
                         "start": {
-                          "line": 58,
+                          "line": 59,
                           "column": 1,
-                          "offset": 1835
+                          "offset": 1837
                         },
                         "end": {
-                          "line": 58,
+                          "line": 59,
                           "column": 41,
-                          "offset": 1875
+                          "offset": 1877
                         }
                       }
                     },
@@ -1149,28 +1149,28 @@
                       "value": " but didn't wire it.\nThis slice consumes it via the unified renderFrameable helper.",
                       "position": {
                         "start": {
-                          "line": 58,
+                          "line": 59,
                           "column": 49,
-                          "offset": 1883
+                          "offset": 1885
                         },
                         "end": {
-                          "line": 59,
+                          "line": 60,
                           "column": 63,
-                          "offset": 1966
+                          "offset": 1968
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 58,
+                      "line": 59,
                       "column": 1,
-                      "offset": 1835
+                      "offset": 1837
                     },
                     "end": {
-                      "line": 59,
+                      "line": 60,
                       "column": 63,
-                      "offset": 1966
+                      "offset": 1968
                     }
                   }
                 },
@@ -1193,14 +1193,14 @@
                           "value": "Figure title",
                           "position": {
                             "start": {
-                              "line": 61,
+                              "line": 62,
                               "column": 13,
-                              "offset": 1980
+                              "offset": 1982
                             },
                             "end": {
-                              "line": 61,
+                              "line": 62,
                               "column": 25,
-                              "offset": 1992
+                              "offset": 1994
                             }
                           }
                         }
@@ -1225,14 +1225,14 @@
                           "value": "A plot caption.",
                           "position": {
                             "start": {
-                              "line": 61,
+                              "line": 62,
                               "column": 42,
-                              "offset": 2009
+                              "offset": 2011
                             },
                             "end": {
-                              "line": 61,
+                              "line": 62,
                               "column": 57,
-                              "offset": 2024
+                              "offset": 2026
                             }
                           }
                         }
@@ -1250,28 +1250,28 @@
                       "value": "Title above; caption below; image in the middle.",
                       "position": {
                         "start": {
-                          "line": 63,
+                          "line": 64,
                           "column": 1,
-                          "offset": 2027
+                          "offset": 2029
                         },
                         "end": {
-                          "line": 63,
+                          "line": 64,
                           "column": 49,
-                          "offset": 2075
+                          "offset": 2077
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 63,
+                      "line": 64,
                       "column": 1,
-                      "offset": 2027
+                      "offset": 2029
                     },
                     "end": {
-                      "line": 63,
+                      "line": 64,
                       "column": 49,
-                      "offset": 2075
+                      "offset": 2077
                     }
                   }
                 }
@@ -1292,9 +1292,9 @@
       "offset": 0
     },
     "end": {
-      "line": 64,
+      "line": 65,
       "column": 1,
-      "offset": 2076
+      "offset": 2078
     }
   }
 }

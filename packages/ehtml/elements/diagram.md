@@ -51,6 +51,7 @@ enscribe_attributes:
         (ruled 2026-12-22, #676). The source is kept as written, and the caption is
         carried beside it. A diagram has one caption: with caption= written too, a
         <caption> that opens the body is not shown, and is flagged.
+        It is retired (Ariel, 1 January 2027, 09:47: "I'm going with losing the quoted forms"; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.
     title:
       summary: "The diagram's title, at its head; like the text, it can hold mathematics, links and citations."
       role: content
@@ -107,6 +108,10 @@ jats_counterpart:
     `<preformat>` element; a downstream pre-render pass may replace it with
     the rendered `<graphic>`. The engine is read from the format-word
     positional.
+retired_spellings:
+  - written: caption=
+    now: '<caption>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <diagram mermaid>

@@ -41,6 +41,8 @@ Any continuous function on a closed interval is bounded.
 | `+numbered` / `-numbered` | flag |  | Whether this corollary is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label. |
 </table>
 
+Enscribe reads the old spelling <`name=`> as <`<name>`>, with a run warning, until 0.7.0, which no longer reads it.
+
 <# #sec:sh-dd | <`<dd>`> #>
 
 <## General Usage ##>
@@ -116,14 +118,16 @@ Registers:
 </minipage>
 
 <``` #code:sh-definition-2 enscribe |
-<definition name="Group" #def:group>
+<definition #def:group>
+<name | Group>
 A *group* is a set $G$ together with a binary operation
 $\cdot$ satisfying associativity, identity, and inverses.
 </definition>
 ```>
 
 <minipage #mp:sh-definition-2 -numbered>
-<definition name="Group" #def:group>
+<definition #def:group>
+<name | Group>
 A *group* is a set $G$ together with a binary operation
 $\cdot$ satisfying associativity, identity, and inverses.
 </definition>
@@ -137,6 +141,8 @@ $\cdot$ satisfying associativity, identity, and inverses.
 | `name` | kwarg |  | The definition's name, shown in parentheses after "Definition 1"; like the text, it can hold mathematics, links and citations. |
 | `+numbered` / `-numbered` | flag |  | Whether this definition is numbered; with no flag, the document's `number-definitions` setting decides, then whether it has a label. |
 </table>
+
+Enscribe reads the old spelling <`name=`> as <`<name>`>, with a run warning, until 0.7.0, which no longer reads it.
 
 <# #sec:sh-dl | <`<dl>`> #>
 
@@ -284,6 +290,8 @@ integer has an additive inverse.
 | `+numbered` / `-numbered` | flag |  | Whether this example is numbered; with no flag, the document's `number-examples` setting decides, then whether it has a label. |
 </table>
 
+Enscribe reads the old spelling <`name=`> as <`<name>`>, with a run warning, until 0.7.0, which no longer reads it.
+
 <# #sec:sh-glossary | <`<glossary>`> #>
 
 <## General Usage ##>
@@ -407,14 +415,16 @@ Registers:
 </minipage>
 
 <``` #code:sh-lemma-2 enscribe |
-<lemma name="Zorn" #lem:zorn>
+<lemma #lem:zorn>
+<name | Zorn>
 Every non-empty partially-ordered set in which every chain has
 an upper bound contains a maximal element.
 </lemma>
 ```>
 
 <minipage #mp:sh-lemma-2 -numbered>
-<lemma name="Zorn" #lem:zorn>
+<lemma #lem:zorn>
+<name | Zorn>
 Every non-empty partially-ordered set in which every chain has
 an upper bound contains a maximal element.
 </lemma>
@@ -428,6 +438,8 @@ an upper bound contains a maximal element.
 | `name` | kwarg |  | The lemma's name, shown in parentheses after "Lemma 1"; like the text, it can hold mathematics, links and citations. |
 | `+numbered` / `-numbered` | flag |  | Whether this lemma is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label. |
 </table>
+
+Enscribe reads the old spelling <`name=`> as <`<name>`>, with a run warning, until 0.7.0, which no longer reads it.
 
 <# #sec:sh-proof | <`<proof>`> #>
 
@@ -463,13 +475,15 @@ even. $\square$
 The proof is NOT nested inside the theorem.>
 
 <``` #code:sh-proof-2 enscribe |
-<proof name="of Theorem 1.2">
+<proof>
+<name | of Theorem 1.2>
 The argument follows from the preceding lemma.
 </proof>
 ```>
 
 <minipage #mp:sh-proof-2 -numbered>
-<proof name="of Theorem 1.2">
+<proof>
+<name | of Theorem 1.2>
 The argument follows from the preceding lemma.
 </proof>
 </minipage>
@@ -486,6 +500,8 @@ intervening text).>
 | `name` | kwarg |  | The proof's name, shown in parentheses after "Proof"; like the text, it can hold mathematics, links and citations. |
 | `+numbered` / `-numbered` | flag |  | Whether this proof is numbered; with no flag, it is numbered when it has a label. |
 </table>
+
+Enscribe reads the old spelling <`name=`> as <`<name>`>, with a run warning, until 0.7.0, which no longer reads it.
 
 <# #sec:sh-proposition | <`<proposition>`> #>
 
@@ -508,14 +524,16 @@ Registers:
 </minipage>
 
 <``` #code:sh-proposition-2 enscribe |
-<proposition name="Cauchy-Schwarz">
+<proposition>
+<name | Cauchy-Schwarz>
 For any vectors $u$, $v$ in an inner-product space,
 $|\langle u, v \rangle| \le \|u\| \, \|v\|$.
 </proposition>
 ```>
 
 <minipage #mp:sh-proposition-2 -numbered>
-<proposition name="Cauchy-Schwarz">
+<proposition>
+<name | Cauchy-Schwarz>
 For any vectors $u$, $v$ in an inner-product space,
 $|\langle u, v \rangle| \le \|u\| \, \|v\|$.
 </proposition>
@@ -529,6 +547,8 @@ $|\langle u, v \rangle| \le \|u\| \, \|v\|$.
 | `name` | kwarg |  | The proposition's name, shown in parentheses after "Proposition 1"; like the text, it can hold mathematics, links and citations. |
 | `+numbered` / `-numbered` | flag |  | Whether this proposition is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label. |
 </table>
+
+Enscribe reads the old spelling <`name=`> as <`<name>`>, with a run warning, until 0.7.0, which no longer reads it.
 
 <# #sec:sh-remark | <`<remark>`> #>
 
@@ -573,6 +593,8 @@ the conclusion fails (consider $f(x) = 1/x$ on $(0, 1]$).
 | `+numbered` / `-numbered` | flag |  | Whether this remark is numbered; with no flag, it is numbered when it has a label. |
 </table>
 
+Enscribe reads the old spelling <`name=`> as <`<name>`>, with a run warning, until 0.7.0, which no longer reads it.
+
 <# #sec:sh-theorem | <`<theorem>`> #>
 
 <## General Usage ##>
@@ -596,14 +618,16 @@ Registers:
 <i | Short-form with pipe content. The body is parsed normally.>
 
 <``` #code:sh-theorem-2 enscribe |
-<theorem name="Pythagoras" #thm:pyth>
+<theorem #thm:pyth>
+<name | Pythagoras>
 If $a^2 + b^2 = c^2$, the triangle with sides $a$, $b$, $c$
 is right-angled.
 </theorem>
 ```>
 
 <minipage #mp:sh-theorem-2 -numbered>
-<theorem name="Pythagoras" #thm:pyth>
+<theorem #thm:pyth>
+<name | Pythagoras>
 If $a^2 + b^2 = c^2$, the triangle with sides $a$, $b$, $c$
 is right-angled.
 </theorem>
@@ -616,17 +640,16 @@ head, as the "(Pythagoras)" after "Theorem N", in
 \<theorem-name\>. (Each <$…$> stands for KaTeX's markup.)>
 
 <code #code:sh-theorem-3 language=enscribe>
-<theorem #thm:bound name="Bound on $x$" | For every $n$, $x_n \le 1$.>
+<theorem #thm:bound | <name | Bound on $x$> For every $n$, $x_n \le 1$.>
 </code>
 
 <minipage #mp:sh-theorem-3 -numbered>
-<theorem #thm:bound name="Bound on $x$" | For every $n$, $x_n \le 1$.>
+<theorem #thm:bound | <name | Bound on $x$> For every $n$, $x_n \le 1$.>
 </minipage>
 
-<i | A name holds what text holds (#850): <`name="Bound on $x$"`> is read
-as the same words in the text are, so its mathematics is set, in
-the head. Written as a child, <`<name | Bound on $x$>`> on the
-theorem's first line, it is the same.>
+<i | A name holds what text holds (#850): a \<name\> that opens the
+theorem's text is read as the rest of the text is, so its
+mathematics is set, in the head, in the short form as in the long.>
 
 <## Arguments ##>
 
@@ -636,3 +659,5 @@ theorem's first line, it is the same.>
 | `name` | kwarg |  | The theorem's name, shown in parentheses after "Theorem 1"; like the text, it can hold mathematics, links and citations. |
 | `+numbered` / `-numbered` | flag |  | Whether this theorem is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label. |
 </table>
+
+Enscribe reads the old spelling <`name=`> as <`<name>`>, with a run warning, until 0.7.0, which no longer reads it.

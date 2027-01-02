@@ -72,9 +72,10 @@ as a part's own metadata is (`interpreter.md`, "The title rule"): on lines of th
 - where the entry titles the part and the file's `<meta>` titles it too, the entry's stands, and the file's title is shown
   as typed at the top of the part; the run says so, at the file's `<meta>` (kind `assembly:second-title`). Before, the
   file's title went with no word;
-- a `<title>` at the file's top level, outside its `<meta>`, is no title: it is shown as typed where it stands, and the run
-  says that a title goes in `<meta>` (kind `meta:title-outside`). Before, the file's first such `<title>` was its title
-  when its `<meta>` gave none.
+- a `<title>` at the file's top level, outside its `<meta>`, is no title: the reader does not read it there, as in any
+  file (`shorthand-syntax.md`, "What each place reads"; `title.md`, "A title is written in one place"): it is shown as
+  typed where it stands, and the run says so (kind `enscribe:not-read`). Before, the assembler said it (kind
+  `meta:title-outside`), and before that the file's first such `<title>` was its title when its `<meta>` gave none.
 
 If neither the entry nor the file's `<meta>` gives a title, the part has no title: it is an
 untitled section or book part, as one written in the main file with no title is (`interpreter.md`, "The title rule"). Its
@@ -483,13 +484,13 @@ are its shorthand, so the same rule holds for them. A chapter, a part and a sect
 (Ariel, 2026-12-11): a heading such as `<section | Methods>` holds nothing, so an include on a line
 of its own after it is at the top, and is followed.
 
-**Words after the bar.** An `<include>` takes no words: it brings its file in where it stands. Words written after its
-bar, `<include src=part.emd | my own words>`, are not read. They are shown as typed after what it brings in, where the
-tag stands, and the run says so: "words — not read inside `<include>`; shown as typed. An `<include>` takes no words: it
-brings its file in where it stands." (`assembly:words-not-read`; #695; `principles.md`, "Words a tag does not read are
-shown as typed"). The words are taken where the file has them, by the place the reader gives them (the tag's `words`
-part), since the one reading keeps a tag's words as the children it read and no string of them (`core/words-not-read.js`,
-`typedWordsOf`). So Markdown in them shows as typed: `my *own* words`.
+**Text after the bar.** An `<include>` takes no text: it brings its file in where it stands. Text written after its
+bar, `<include src=part.emd | my own text>`, is not read. It is shown as typed after what it brings in, where the tag
+stands, and the run says so: "text — not read inside `<include>`; shown as typed. An `<include>` takes no text: it
+brings its file in where it stands." (`assembly:text-not-read`; #695; `principles.md`, "Text a tag does not read is
+shown as typed"). The text is taken where the file has it, by the place the reader gives it (the tag's `words` part),
+since the one reading keeps a tag's text as the children it read and no string of it (`core/words-not-read.js`,
+`typedWordsOf`). So Markdown in it shows as typed: `my *own* text`.
 
 Anywhere else, the include is not followed, and its file is not read:
 - inside a tag: a box, a `<blockquote>`, an `<li>`, a note, a minipage, a `<table md>`, a
@@ -903,9 +904,9 @@ Whitespace-separated keyword arguments; never renders. Holds the document's sett
   `<section src>` or another part names), and a file an `<include>` brings in, in the main file or in a part's own
   file (Ariel, 1 January 2027: "I1. Agree no. An include should not override a master document."; reply 96 to session 41). A `<config>` there has no meaning, and the rule for a tag with no meaning where it stands applies, in
   Ariel's words: "if this tag is nonsensical here, then we just read it as plain text", and "Tags are printed in
-  plain text possibly with a warning." Assembly shows it as typed where it stands (a paragraph of its characters:
-  `__shown-as-typed`, `assemble.js`), and the run warning `assembly:config-in-a-part` says at its line that settings
-  go in the main file. None of its settings is read.
+  plain text possibly with a warning." Assembly shows it as typed where it stands (a paragraph of its characters, a
+  text marked as the reader marks a tag it shows as typed, `assemble.js`), and the run warning
+  `assembly:config-in-a-part` says at its line that settings go in the main file. None of its settings is read.
 - One `<config>` in a file, and the first setting stands (Ariel, 31 December 2026, 16:35: "Where only one is allowed,
   the first one stands. A later one is not used, and the author is told." — "Yes. That's the new rule."; the list of
   tags allowed once, 21:15, "YEs"). For the author, in one sentence: **a file holds one `<config>`, and a setting keeps

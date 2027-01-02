@@ -47,7 +47,8 @@ callout with no label takes no number; `-numbered` says so outright:
 
 This frame is numbered (it has a label) and cross-referenceable via its id:
 
-<frame #fig:opt-in caption="Numbered frame">
+<frame #fig:opt-in>
+<caption | Numbered frame>
 Body content here.
 </frame>
 

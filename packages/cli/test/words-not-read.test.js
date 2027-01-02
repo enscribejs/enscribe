@@ -1,5 +1,5 @@
-// Words a tag does not read are shown as typed (notes/specs/principles.md, "Words a tag does not read are shown as
-// typed"; reply 36-24, group F of #958). An <include> takes no words: the words after its bar are shown after what it
+// Text a tag does not read is shown as typed (notes/specs/principles.md, "Text a tag does not read is shown as
+// typed"; reply 36-24, group F of #958). An <include> takes no text: the text after its bar is shown after what it
 // brings in, in a page and in a chapter's file of a book (#695). A table with no format word and no rows draws its
 // caption over an empty table, and the words of its body are shown after it (#892). The run says each once, in the one
 // sentence; a JATS export keeps the words. What stays as it was: an include with no words, and a table written in HTML,
@@ -15,8 +15,8 @@ import { spawnSync } from 'node:child_process';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CLI = join(__dirname, '..', 'bin', 'enscribe.js');
 
-const INCLUDE_SAYS = 'words — not read inside <include>; shown as typed. An <include> takes no words: it brings its file in where it stands.';
-const TABLE_SAYS = 'words — not read inside <table>; shown as typed. A <table> with no format word holds rows written in HTML (<tr>), and this one holds none.';
+const INCLUDE_SAYS = 'text — not read inside <include>; shown as typed. An <include> takes no text: it brings its file in where it stands.';
+const TABLE_SAYS = 'text — not read inside <table>; shown as typed. A <table> with no format word holds rows written in HTML (<tr>), and this one holds none.';
 const HEAD = '<meta type=article>\n<title | Ponds>\n</meta>\n\n';
 const FILES = {
   'part.emd': 'Words of the part file.\n',
@@ -55,7 +55,7 @@ export function run_tests() {
       assert.ok(body.includes('<p>Words of the part file.</p>') && body.includes('<p>Words after the bar.</p>'), `the file's words and then the include's: ${body}`);
       assert.ok(body.indexOf('Words of the part file.') < body.indexOf('Words after the bar.'), 'the include\'s words stand after what it brought');
       assert.equal(count(said, INCLUDE_SAYS), 1, `the run says it once: ${said}`);
-      assert.match(said, /5:1-5:\d+ +warning words — not read inside <include>/, `at the include's line: ${said}`);
+      assert.match(said, /5:1-5:\d+ +warning text — not read inside <include>/, `at the include's line: ${said}`);
       passed++;
     }
     // (1b) The words as typed, not read: Markdown in them shows as the author typed it (the one reading keeps a tag's
@@ -86,7 +86,7 @@ export function run_tests() {
     {
       const { said, body } = render('caption.emd');
       assert.match(body, /<table id="tab:r">\s*<caption><table-label>Table 1\.<\/table-label> Only a caption<\/caption>\s*<\/table>/, `the caption over an empty table: ${body}`);
-      assert.equal(count(said, 'words — not read'), 0, `no words, nothing said: ${said}`);
+      assert.equal(count(said, 'text — not read'), 0, `no words, nothing said: ${said}`);
       passed++;
     }
     // (5) With words in its body: the words as typed after it, said once.
@@ -99,10 +99,10 @@ export function run_tests() {
     // (6) What stays as it was: an include with no words, and a table written in HTML.
     {
       const plain = render('plain.emd');
-      assert.equal(count(plain.said, 'words — not read'), 0, `an include with no words says nothing: ${plain.said}`);
+      assert.equal(count(plain.said, 'text — not read'), 0, `an include with no words says nothing: ${plain.said}`);
       const html = render('html.emd');
       assert.ok(html.body.includes('<td>North</td>') && !html.body.includes('<p>'), `the table written in HTML keeps its row: ${html.body}`);
-      assert.equal(count(html.said, 'words — not read'), 0, `and says nothing of the kind: ${html.said}`);
+      assert.equal(count(html.said, 'text — not read'), 0, `and says nothing of the kind: ${html.said}`);
       passed++;
     }
     console.log(`PASS: words-not-read — an include's words and a table's with no rows are shown and said once; the caption of a table with no rows is drawn; an include with no words and a table written in HTML stay as they were (${passed} cases)`);

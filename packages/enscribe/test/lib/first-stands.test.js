@@ -91,6 +91,25 @@ export function run() {
     console.log('PASS: first stands — an id Enscribe makes never takes an author\'s: notes and figures, the author\'s id before the made one and after it, and in a box; nothing said');
   }
 
+  // Every id Enscribe makes asks the same holder (#1148; reply 29-173): a note's mark (`noteref-N`) and an entry of a
+  // list of references (`ref-KEY`) step aside for an id the author wrote, as the registry's made ids do, and the links
+  // that name them follow. Nothing is said.
+  {
+    const ids = (html) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    const twice = (html) => ids(html).filter((id, i, all) => all.indexOf(id) !== i);
+    const mark = render(`${HEAD}<p #noteref-1 | Hello.>\n\nA.<note | one>\n`);
+    assert.deepEqual(twice(mark.html), [], `no id twice when a paragraph is noteref-1: ${JSON.stringify(ids(mark.html))}`);
+    assert.match(mark.html, /<sup id="noteref-1-2" data-note-id="note-1"><a href="#note-1">1<\/a><\/sup>/, 'the mark steps aside: noteref-1-2');
+    assert.match(mark.html, /href="#noteref-1-2"[^>]*class="note-backref"|class="note-backref"[^>]*href="#noteref-1-2"/, 'the note\'s way back goes to its mark');
+    const LIB = `<data>\n<library bibtex>\n${LARK}</library>\n</data>\n`;
+    const entry = render(`${HEAD}<p #ref-lark2020 | Hello.>\n\nFields <cite @lark2020>.\n\n<bibliography />\n\n${LIB}`);
+    assert.deepEqual(twice(entry.html), [], `no id twice when a paragraph is ref-lark2020: ${JSON.stringify(ids(entry.html))}`);
+    assert.match(entry.html, /id="ref-lark2020-2"/, 'the entry steps aside: ref-lark2020-2');
+    assert.match(entry.html, /data-refs="ref-lark2020-2"/, 'the citation names the entry it goes to');
+    for (const r of [mark, entry]) assert.deepEqual(r.said.filter((m) => /\bid\b/.test(String(m.reason))).map(String), [], 'nothing is said of the ids');
+    console.log('PASS: first stands — a note\'s mark and a list\'s entry step aside for an id the author wrote, and their links follow; nothing said');
+  }
+
   // An empty <affiliation #aff1 /> points to an affiliation given before, by its id (affiliation.md, "Shared
   // affiliations"): it gives no id of its own, so nothing is said.
   {

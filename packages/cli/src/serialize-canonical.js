@@ -62,9 +62,8 @@ import { citeArgsSource } from '@enscribejs/enscribe/interpreter/lib/cite-items'
 // The document's strict mode: which registers it reads (shortestRegisterRead). The reader's
 // pipeline: the Markdown writer is configured from it (writerExtensions). The tags that sit in
 // a line of text, the set the parser is handed (sitsInALine, isPipeContent; #483).
-import { detectStrictMode, buildEnscribePipeline, liftToCanonicalMdast, readLinkTarget, INLINE_TAGNAMES, tagsShownBare, contentAttributesOf, leadingChildOf, wordsInField } from '@enscribejs/enscribe';
+import { detectStrictMode, buildEnscribePipeline, liftToCanonicalMdast, readLinkTarget, INLINE_TAGNAMES, tagsShownBare, contentAttributesOf, leadingChildrenOf, retiredForm, wordsInField } from '@enscribejs/enscribe';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
-import { opensWithTag } from '@enscribejs/enscribe/core/tag';
 import { discover } from '@enscribejs/enscribe/core/walkers/discover';
 import { isOrderedList, isListKindWord } from '@enscribejs/enscribe/core/list-kind';
 // The Markdown half of writing text is the Markdown writer's own escape function (the engine
@@ -379,7 +378,7 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE, begi
   // first other form that reads back. Any other tag goes in the long form, the one form a `>` in
   // the content does not end.
   if (typeof node.content === 'string') {
-    // A body that may open with a child gives it to the reading (`leadingChildOf`: an exhibit, its <caption>): one an
+    // A body that may open with a child gives it to the reading (`leadingChildrenOf`: an exhibit, its <caption>): one an
     // attribute cannot hold goes back there, and so does one the reading set aside (a second caption).
     // The reading takes the child and no more, whatever follows it on its line (recursive-content-spec.md, "A body
     // kept as written"; reply 12 to session 41), so what is left of the body is written right after it, as it was: a
@@ -719,7 +718,7 @@ function genericAttrs(node) {
 /**
  * The source of a part's content, on one line, as an attribute holds it: a phrasing part's words, or the one paragraph
  * of a caption. A part of more than one block has no such form. The one reading that makes one is a body that opens
- * with such a child (`leadingChildOf`: an exhibit, its <caption>), and that child is written back there
+ * with such a child (`leadingChildrenOf`: an exhibit, its <caption>), and that child is written back there
  * (inBody, bodyChildSource); an importer gives a caption one paragraph (`table-caption-blocks`). Should another come, it
  * is the marker of a node with no source form (noSourceForm).
  */
@@ -737,26 +736,31 @@ function partSource(part) {
   return noSourceForm(part);
 }
 /**
- * A part written back at the head of the body, not as an attribute: a child the body may open with, which an attribute
- * cannot hold, or one whose body goes on to open with another of its name (two `<caption>`s, the second a row of data):
- * written as an attribute, it would leave the second first, to be read as the child next time.
+ * A part written back at the head of the body, not as an attribute: a child the body may open with, which rule A reads
+ * back from the head of every exhibit's body (`leadingChildrenOf`: its `<title>` and `<caption>`), where its attribute is
+ * a retired spelling by the field (`caption=`, reply 40-128; `title=` is not, and stays the attribute), or where no
+ * attribute can hold it. The one case kept as it was: where a child was set aside too (an attribute gave one and the
+ * body opened with another, "One of each"), the set-aside child keeps the head of the body, so that the next one is a
+ * row of data again, and the part goes back to its attribute, which still reads until 0.7.0.
  */
 function inBody(node, part) {
   if (node.partsInBody) return node.partsInBody.has(part);
-  if (part?.tagname == null || leadingChildOf(node) !== part.tagname) return false;
+  if (part?.tagname == null || !leadingChildrenOf(node).includes(part.tagname)) return false;
   if (!fitsAnAttribute(part)) return true;
-  // Not where a child was set aside: it is written first, and keeps that place, so the next one is a row of data again.
-  return !(node.setAside?.length) && opensWithTag(node.content, part.tagname);
+  if (node.setAside?.length) return false;
+  const attribute = contentAttributesOf(node.tagname).find(([, child]) => child === part.tagname)?.[0];
+  return attribute !== undefined && retiredForm(node.tagname, `${attribute}=`) !== null;
 }
 /**
- * The child a body opens with, written back where the reading took it from (its long form), or ''. A child the reading
- * set aside, because an attribute gave one already (recursive-content-spec.md, "One of each"), opened the body too: it
- * is written back there, so that the document keeps what its author wrote, and reads back to the same page.
+ * The child a body opens with, written back where the reading took it from, as any tag is written (serializeTag: a
+ * caption of one line in its short form, `<caption | …>`), or ''. A child the reading set aside, because an attribute
+ * gave one already (recursive-content-spec.md, "One of each"), opened the body too: it is written back there, so that
+ * the document keeps what its author wrote, and reads back to the same page.
  */
 function bodyChildSource(node, inside) {
   // A child set aside is written as its author wrote it (`writtenAs`): the gate does not read a child no page shows.
   const children = [...(node.setAside ?? []), ...inside];
-  return children.map((child) => child.writtenAs ?? `<${child.tagname}>\n${serializeBlocks(child.content, PROSE)}\n</${child.tagname}>`).join('\n');
+  return children.map((child) => child.writtenAs ?? serializeTag(child, true)).join('\n');
 }
 
 const flag = (name, on) => ` ${flagSource(name, on)}`;

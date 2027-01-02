@@ -74,7 +74,7 @@ export function run() {
 
   // --- a no-format <table> that holds no rows: an empty table, and its words as typed after it (#892) ----------
   // Before #892 its content passed through into the page's <table>, where a browser moves it out; words a tag does not
-  // read are shown as typed (principles.md, "Words a tag does not read are shown as typed").
+  // read are shown as typed (principles.md, "Text a tag does not read is shown as typed").
   {
     const src = ['<table>', '<p>just a paragraph, no rows</p>', '</table>'].join('\n');
     const html = processHtml(src);

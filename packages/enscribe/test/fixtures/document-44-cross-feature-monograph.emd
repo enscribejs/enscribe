@@ -38,7 +38,8 @@ book-level author.
 Small whole-number ratios sound consonant. The just-intonation intervals are
 collected in <xref @tab:ratios>.
 
-<csv #tab:ratios caption="Just-intonation interval ratios.">
+<csv #tab:ratios>
+<caption | Just-intonation interval ratios.>
 interval,ratio,cents
 unison,1/1,0
 fifth,3/2,702
@@ -59,7 +60,8 @@ alone.<note | A consonance footnote, collected at the end of chapter 2.>
 <chapter | Visual and Aural Structure>
 Two external notations close the body. A flow of the analysis pipeline:
 
-<mermaid #fig:circle caption="From pitch to perceived interval.">
+<mermaid #fig:circle>
+<caption | From pitch to perceived interval.>
 graph LR
   A[Pitch pair] --> B[Frequency ratio]
   B --> C[Cents]
@@ -68,7 +70,8 @@ graph LR
 
 And a short tune in ABC notation:
 
-<abc #fig:tune caption="Twinkle, Twinkle, Little Star.">
+<abc #fig:tune>
+<caption | Twinkle, Twinkle, Little Star.>
 X:1
 T:Twinkle Twinkle
 M:4/4

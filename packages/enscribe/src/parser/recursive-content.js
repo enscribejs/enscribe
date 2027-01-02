@@ -55,10 +55,10 @@
  * each setting's value stands (`valuePlaces`), and the value is read by that record, as a tag's words are by theirs.
  * Without the option, attributes are left as they are.
  *
- * Option `leadingChildOf`: `(node) => child | null`, the child a tag's body may open with, read as the tag's content
- * attribute of that name (every exhibit whose body is kept as written opens with its `<caption>`; #515, #676): taken
- * out of the body, whatever follows it on its line, and read the same
- * way, into `parts`. It is read from the tag's words, so it stands where the file has it (#524). An element has one
+ * Option `leadingChildrenOf`: `(node) => names`, the children a tag's body may open with, each read as the tag's content
+ * attribute of that name (an exhibit opens with its `<title>` and its `<caption>`, a statement with its `<name>`; #515,
+ * #676, rule A): each taken out of a body kept as written, whatever follows it on its line, and read the same
+ * way, into `parts`; in a body that is content, lifted to stand first (liftOpeningChildren). It is read from the tag's words, so it stands where the file has it (#524). An element has one
  * child of each name: where its attribute already gave one, the child is taken out all the same, so the body holds
  * only what the body is, and set aside (`setAside`), for the gate to flag and the writer to write back. The caller
  * says which tag and which child, as it says which attributes: no tag is named here.
@@ -74,7 +74,7 @@ import { makeTag, opensWithTag } from '../core/tag.js'
 import { placeIn, placesFrom, withoutPlaces } from '../core/content-places.js'
 
 export default function remarkRecursiveContent(options = {}) {
-  const { processor, processorSigil, processorCanonical, flowTagnames, inlineTags, recover, contentAttributesOf, leadingChildOf } = options
+  const { processor, processorSigil, processorCanonical, flowTagnames, inlineTags, recover, contentAttributesOf, leadingChildrenOf } = options
   if (!processor) {
     throw new Error(
       'remarkRecursiveContent requires a { processor } option — ' +
@@ -100,7 +100,7 @@ export default function remarkRecursiveContent(options = {}) {
     // The processor's plugins make it when it is frozen, as a parse freezes it: freeze it first, to read the one it holds.
     proc.freeze?.()
     const reading = proc.data?.('enscribeReading') ?? { holders: [] }
-    processNodes(tree, parser, flowTagnames, inlineTags, { attributesOf: contentAttributesOf, leadingChildOf, reading })
+    processNodes(tree, parser, flowTagnames, inlineTags, { attributesOf: contentAttributesOf, leadingChildrenOf, reading })
   }
 }
 
@@ -118,20 +118,26 @@ function processNodes(subtree, processor, flowTagnames, inlineTags, given = {}) 
     // The attributes that are content are read first, on every tag, whatever its body ("Attributes that are content").
     const read = readContentAttributes(node, processor, flowTagnames, inlineTags, given)
     if (node.contentHandler !== 'default') {
-      // A body kept as written: what was read is carried beside it, and a body that may open with a child of a content
-      // attribute's name (`leadingChildOf`) gives it up, read the same way. An element has one of each: with one read
-      // from its attribute, the one taken from its body is set aside, not carried (recursive-content-spec.md, "One of
-      // each"): no walker finds what it holds, the page does not show it, the gate flags it, and `lower` writes it back.
-      const child = given.leadingChildOf?.(node) ?? null
-      const before = typeof node.content === 'string' ? node.content : ''
-      const leading = child ? takeLeadingChild(node, child, processor, flowTagnames, inlineTags, given) : null
-      const second = leading !== null && read.some((tag) => tag.tagname === child)
-      if (second) {
-        // Its words as the author wrote them, which `lower` writes back: the gate does not read a child no page shows.
-        leading.writtenAs = before.slice(0, before.length - node.content.length).trim()
-        node.setAside = [...(node.setAside ?? []), leading]
+      // A body kept as written: what was read is carried beside it, and a body that may open with children of content
+      // attributes' names (`leadingChildrenOf`) gives each up, read the same way, in the order written. An element has
+      // one of each: with one read from its attribute, the one taken from its body is set aside, not carried
+      // (recursive-content-spec.md, "One of each"): no walker finds what it holds, the page does not show it, the gate
+      // flags it, and `lower` writes it back.
+      const names = given.leadingChildrenOf?.(node) ?? []
+      const carried = [...read]
+      const taken = new Set()
+      for (;;) {
+        const child = names.find((name) => !taken.has(name) && opensWithTag(node.content, name))
+        const before = typeof node.content === 'string' ? node.content : ''
+        const leading = child ? takeLeadingChild(node, child, processor, flowTagnames, inlineTags, given) : null
+        if (!leading) break
+        taken.add(child)
+        if (read.some((tag) => tag.tagname === child)) {
+          // Its words as the author wrote them, which `lower` writes back: the gate does not read a child no page shows.
+          leading.writtenAs = before.slice(0, before.length - node.content.length).trim()
+          node.setAside = [...(node.setAside ?? []), leading]
+        } else carried.push(leading)
       }
-      const carried = [...read, ...(leading && !second ? [leading] : [])]
       if (carried.length) node.parts = [...(node.parts ?? []), ...carried]
       return SKIP
     }
@@ -145,7 +151,7 @@ function processNodes(subtree, processor, flowTagnames, inlineTags, given = {}) 
     if (node.contentRead) {
       delete node.contentRead
       const { content, paragraphUnwrapped, marks } = applyContentModel(node.content, flowTagnames ? flowTagnames.has(node.tagname) : false)
-      node.content = content
+      node.content = liftOpeningChildren(content, given.leadingChildrenOf?.(node) ?? [])
       keepMarks(node, marks)
       if (paragraphUnwrapped) node.paragraphUnwrapped = true
       const holders = given.reading?.holders
@@ -168,7 +174,7 @@ function processNodes(subtree, processor, flowTagnames, inlineTags, given = {}) 
     holders?.push(node.tagname)
     try {
     const { content, paragraphUnwrapped, marks } = parseContent(node.content, processor, keepParagraph, inlineTags, node.contentPlaces)
-    node.content = content
+    node.content = liftOpeningChildren(content, given.leadingChildrenOf?.(node) ?? [])
     keepMarks(node, marks)
     // The record said where the words stand; what was read from them stands in the file now. A tree read again (a
     // website's page body, run through the pipeline once more) has no words here to place a second time (#524).
@@ -253,6 +259,59 @@ function readAsChild(child, source, processor, flowTagnames, inlineTags, given, 
   } finally {
     given.reading?.holders.pop()
   }
+}
+
+/**
+ * Text that is content and opens with children of the names given (an exhibit's `<title>` and `<caption>`, a statement's
+ * `<name>`: `leadingChildrenOf`) gives them up, as a body kept as written does (takeLeadingChild), in the short form as
+ * in the long form (rule A, reply 40-132; recursive-content-spec.md, "A child that opens the text"): each child the text
+ * opens with, in the paragraph it opens, leaves it and stands first, where a child on a line of its own stands already;
+ * then the next, in either order, one of each name. What follows them on their line stays the body's, with the space
+ * after each child gone. A second child of a name (one read from the attribute as well) is the gate's to say, as a
+ * second one written on its own line is.
+ *
+ * @param {Array} content - the text, read: blocks, or a paragraph's inline children where it was unwrapped
+ * @param {ReadonlyArray<string>} names - the names of the children it may open with
+ * @returns {Array} the content, the children first where the text opened with them
+ */
+function liftOpeningChildren(content, names) {
+  if (!names.length || !Array.isArray(content) || content.length === 0) return content
+  const taken = new Set()
+  const opens = (n) => n?.type === 'enscribeTag' && names.includes(n.tagname) && !taken.has(n.tagname)
+  const first = []
+  let rest = content
+  for (;;) {
+    const head = rest[0]
+    // A child on a line of its own stands first already.
+    if (opens(head)) { taken.add(head.tagname); first.push(head); rest = rest.slice(1); continue }
+    // A child that opens a paragraph leaves it. Text in no paragraph (a phrasing tag's, unwrapped) stands as it is.
+    if (head?.type !== 'paragraph' || !opens(head.children?.[0])) break
+    const [tag, ...words] = head.children
+    taken.add(tag.tagname)
+    first.push(tag)
+    if (words[0]?.type === 'text') {
+      const trimmed = words[0].value.replace(/^\s+/, '')
+      if (trimmed === '') words.shift()
+      else words[0] = withoutLeading(words[0], words[0].value.length - trimmed.length, trimmed)
+    }
+    if (!words.length) { rest = rest.slice(1); continue }
+    const start = words[0].position?.start
+    const position = start && head.position ? { ...head.position, start } : head.position
+    rest = [{ ...head, children: words, position }, ...rest.slice(1)]
+  }
+  return first.length ? [...first, ...rest] : content
+}
+
+/** A text node with its first `count` characters gone, its place moved past them. */
+function withoutLeading(text, count, value) {
+  const start = text.position?.start
+  if (!start) return { ...text, value }
+  const cut = text.value.slice(0, count)
+  const lines = cut.split('\n')
+  const moved = lines.length > 1
+    ? { line: start.line + lines.length - 1, column: lines[lines.length - 1].length + 1, offset: start.offset + count }
+    : { line: start.line, column: start.column + count, offset: start.offset + count }
+  return { ...text, value, position: { ...text.position, start: moved } }
 }
 
 /**

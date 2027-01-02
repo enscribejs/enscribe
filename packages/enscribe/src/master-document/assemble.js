@@ -38,9 +38,9 @@ import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { endsABookPart } from '../interpreter/lib/back-matter.js';
 import {
-  SECTION_TAGNAMES, titleOfMeta, titlesOutsideMeta, TITLE_OUTSIDE, TITLE_OUTSIDE_RULE, secondTitleOfAPart, SECOND_TITLE_OF_A_PART_RULE,
+  SECTION_TAGNAMES, titleOfMeta, secondTitleOfAPart, SECOND_TITLE_OF_A_PART_RULE,
 } from '../interpreter/lib/section-kinds.js';
-import { markAsTyped, typedParagraphNode } from '../core/as-typed.js';
+import { typedParagraphNode } from '../core/as-typed.js';
 import { typedWordsOf, wordsNotReadSentence, WORDS_NOT_READ_RULE } from '../core/words-not-read.js';
 import { titleBlockOf } from '../interpreter/lib/classify-doc-type.js';
 import { plainWords } from '../interpreter/lib/plain-words.js';
@@ -224,7 +224,7 @@ const DEFERRED_MARKERS = new Set(['toc']);
 const CHILD_STRIP_APPARATUS = new Set(['meta']);
 
 // Why an <include>'s words are not read (core/words-not-read.js): what it reads instead.
-const INCLUDE_TAKES_NO_WORDS = 'An <include> takes no words: it brings its file in where it stands.';
+const INCLUDE_TAKES_NO_WORDS = 'An <include> takes no text: it brings its file in where it stands.';
 
 // What the run says of a <config> in a file the main file brings in, a part's own or an include's (master-document.md,
 // §<config>): a run warning at its line.
@@ -306,7 +306,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
  *   it gives none; and what makes its title as the page shows it typed, for a part whose entry titles it too
  *   (spliceSource)
  */
-function loadFileBody(src, chain, ctx, structural) {
+function loadFileBody(src, chain, ctx) {
   const text = ctx.readFile(ctx.resolve(src));
   const tree = ctx.parse(text);
   // #619: each place says the file it stands in, written once, as the file is read.
@@ -340,15 +340,8 @@ function loadFileBody(src, chain, ctx, structural) {
     body.push(node);
   }
   // A part's file titles it in its <meta> and only there (title.md, "A title is written in one place"; master-document.md,
-  // "Title precedence"): a <title> at its top level, outside the <meta>, one an include of it brings there among them
-  // (an include is read as if typed where it stands), is shown as typed where it stands, and the run says so. A file
-  // that is no part's (an include's) is its including file's: the titles it brings are found there.
-  if (structural) {
-    for (const title of titlesOutsideMeta(body, isBookPartEntry)) {
-      markAsTyped(title);
-      ctx.warn(TITLE_OUTSIDE, title.position, TITLE_OUTSIDE_RULE);
-    }
-  }
+  // "Title precedence"): the reader, reading the file, shows a <title> at its top level, outside the <meta>, as typed and
+  // says so, as in any file (shorthand-syntax.md, "What each place reads").
   return { body, metaTitle: own?.words ?? '', typedTitle: own ? () => own.typed(text) : null };
 }
 
@@ -380,9 +373,11 @@ function fileTitle(meta, ctx) {
   if (!words) return null;
   const title = titleOfMeta({ content: words });
   if (!title) return null;
-  // A <title> in the <meta>: the tag itself, marked to be shown as typed (its words are still as typed here), at the
-  // <meta>'s place in the file, on a line of its own.
-  return { words: wordsOfTitle(title.content), typed: () => ({ type: 'paragraph', children: [markAsTyped({ ...title, position: meta.position })], position: meta.position }) };
+  // A <title> in the <meta>: the tag as written in the file, shown as typed at the <meta>'s place, on a line of its own;
+  // where the <meta>'s words were read from a string of their own, their places are that string's, so the tag is its
+  // words in the pipe form.
+  const typedTitle = (text) => (meta.contentRead && title.position ? text.slice(title.position.start.offset, title.position.end.offset) : `<title | ${plainWords(title.content ?? [])}>`);
+  return { words: wordsOfTitle(title.content), typed: (text) => typedParagraphNode(typedTitle(text), meta.position) };
 }
 
 // A title tag's words, as the pipe's are read: text with its ASCII ends trimmed (titleWords), or the list of text and the
@@ -438,7 +433,7 @@ function spliceSource(node, baseSrc, chain, ctx, text) {
   } else {
     if (ctx.onRead) ctx.onRead(composed, baseSrc, structural);
     try {
-      ({ body, metaTitle, typedTitle } = loadFileBody(composed, [...chain, link], ctx, structural));
+      ({ body, metaTitle, typedTitle } = loadFileBody(composed, [...chain, link], ctx));
     } catch (err) {
       // One wording for both kinds of entry, the same on the page and in the message (#620): the tag
       // and path as the author wrote them, the path they resolved to inside the document when that
@@ -555,8 +550,9 @@ function placementPlaceholderNode(message) {
 }
 
 // A tag that has no meaning where it stands, shown as its characters (Ariel, 31 December 2026: "Tags are printed in plain
-// text possibly with a warning."): the text of the file it was read from, from its first character to its last, and its
-// place. The page shows it as a paragraph, as typed (shownAsTypedHandler); an export writes its words.
+// text possibly with a warning."): the text of the file it was read from, from its first character to its last, at its
+// place, as the reader shows a tag it does not read (shorthand-syntax.md, "What each place reads"): a paragraph of a text
+// marked shown as typed, which the page, the exports and `lift` write as its characters.
 function shownAsTypedNode(node, text) {
   return typedParagraphNode(text.slice(node.position?.start?.offset ?? 0, node.position?.end?.offset ?? 0), node.position);
 }

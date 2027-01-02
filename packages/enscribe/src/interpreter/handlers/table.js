@@ -27,7 +27,6 @@ import { parse as readCsvRecords } from 'csv-parse/browser/esm/sync';
 import { extractFrameableChildren, renderFrameable } from '../lib/frameable.js';
 import { convertChildren } from '../lib/ast-helpers.js';
 import { typedParagraphNode } from '../../core/as-typed.js';
-import { shownAsTypedHandler } from './include.js';
 import { opensWithTag } from '../../core/tag.js';
 import { markWithLink } from '../../core/emd-from.js';
 
@@ -658,7 +657,7 @@ export function tableHandler(state, node, _vocab) {
 
   // No format word and no rows (#892): no reader read its words as rows (isTableWithNoRows, html-table-cells.js). Its
   // caption and title are drawn over an empty table, as any table's are, and the words of its body, which that reader
-  // said it does not read, are shown as typed after it (principles.md, "Words a tag does not read are shown as typed").
+  // said it does not read, are shown as typed after it (principles.md, "Text a tag does not read is shown as typed").
   // Asked after the carried cells: a table that loads a file and names no format carries the cells its one read took,
   // by the file's ending (#860); and one written in HTML carries its grid (above).
   if (!format) {
@@ -691,7 +690,8 @@ export function tableHandler(state, node, _vocab) {
  * html-table-cells.js). The reader that did not read them has said so.
  */
 function withWordsNotRead(state, node, table) {
-  return node._wordsNotRead ? [table, shownAsTypedHandler(state, typedParagraphNode(node._wordsNotRead, node.position))] : table;
+  // The words it does not read, after it, in the one form of characters shown as typed, drawn as any paragraph is.
+  return node._wordsNotRead ? [table, state.one(typedParagraphNode(node._wordsNotRead, node.position), node)] : table;
 }
 
 /**

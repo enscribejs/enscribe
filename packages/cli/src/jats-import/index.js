@@ -926,7 +926,9 @@ function convertTableWrap(tw) {
   const booleans = {};
   if (!result.hasHeader) booleans.headers = false;
   if (result.parseAll) booleans['parse-text'] = true; // headerless-with-markup fallback
-  return withParts(makeOpaqueTag('table', result.csv, { contentHandler: 'table', positional: ['csv'], id, kwargs, booleans }), captionParts(tw));
+  // The rows stand on lines of their own, as the reader gives a table's rows read from a file, and as the Pandoc
+  // importer writes them (pandoc-import.js, writeTable): a caption carried beside them is written first, on its own line.
+  return withParts(makeOpaqueTag('table', `\n${result.csv}\n`, { contentHandler: 'table', positional: ['csv'], id, kwargs, booleans }), captionParts(tw));
 }
 
 // ─── #106: complex (HTML-layout) table grid ─────────────────────────────────

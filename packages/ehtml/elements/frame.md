@@ -34,6 +34,7 @@ enscribe_attributes:
         The caption at the bottom of the frame (the frameable caption-bottom
         convention); like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. `caption="…"` and a <caption> child are read alike
         (notes/specs/recursive-content-spec.md, "Attributes that are content").
+        It is retired (Ariel, 1 January 2027, 09:47: "I'm going with losing the quoted forms"; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.
     type:
       summary: "What the frame holds, such as a note, a warning or a tip, so that a stylesheet can show each kind its own way."
       maps_to: data-frame-type
@@ -84,6 +85,10 @@ jats_counterpart:
     set-apart content block. The `type` kwarg can map to JATS's
     content-type attribute. For numbered frames, wrap in <fig> at
     export.
+retired_spellings:
+  - written: caption=
+    now: '<caption>'
+    until: 0.7.0
 shorthand_examples:
   - source: '<frame | A short callout.>'
     ehtml: '<figure class="frameable-border"><p>A short callout.</p></figure>'
@@ -100,7 +105,8 @@ shorthand_examples:
     notes: |
       With a title rendered at the top.
   - source: |
-      <frame #fig:method-box caption="Workflow steps" |
+      <frame #fig:method-box |
+      <caption | Workflow steps>
       1. Collect data.
       2. Clean.
       3. Model.
@@ -154,7 +160,8 @@ The title renders at the top of the frame; the `type` is preserved as a data att
 **Numbered frame (callable from elsewhere).**
 
 ```
-<frame #fig:setup caption="Experimental setup" |
+<frame #fig:setup |
+<caption | Experimental setup>
 …description…
 >
 ```

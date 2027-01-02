@@ -293,6 +293,27 @@ function exitEnscribeTag(token) {
   // `source` (an error writes back as typed) and, as `content`, what followed the opener, with the
   // point where that began: the always-render recovery reads it again as document flow
   // (plugins/recover-unclosed-tags.js).
+  // An opener whose settings reached the end of their paragraph before its `>` (#1152; reply 104 to session 41): it is
+  // left open, and a blank line ended it, so the recovery reads the paragraph's lines again from its top-level block
+  // with that opener marked, as the document reads them without it (recover-unclosed-tags.js, `readAgainFromBlock`;
+  // shorthand-syntax.md, "An opener whose closer never comes"). The recovery shows its `<` and name as typed, and the
+  // run says so (`noClosingGt`; reply 106 to session 41).
+  if (token._enscribeUnclosed && !token._enscribeContentStart && typeof token._enscribeName === 'string') {
+    const record = recordOf(pieces)
+    const opener = source.slice(0, 1 + token._enscribeName.length)
+    node.type = 'enscribeTagError'
+    node.source = source
+    node.form = 'short'
+    node.opener = opener
+    node.content = source.slice(opener.length)
+    node.contentPlaces = placesFrom(record, opener.length)
+    node.error = NO_CLOSING_GT
+    node.noClosingGt = true
+    if (token._enscribeEndsAtBlankLine) node.endsAtBlankLine = true
+    this.exit(token)
+    return
+  }
+
   if (token._enscribeUnclosed && token._enscribeContentStart) {
     const record = recordOf(pieces)
     const opener = source.slice(0, indexAt(record, token._enscribeContentStart))
@@ -302,7 +323,9 @@ function exitEnscribeTag(token) {
     node.form = 'short'
     node.content = source.slice(opener.length)
     node.contentPlaces = placesFrom(record, opener.length)
-    // Markdown's `$$` names what the author wrote, not the sign (#1011).
+    // Markdown's `$$` names what the author wrote, not the sign (#1011). A tag whose `>` never came after its bar keeps
+    // its flag here, until one rule shows every opener left open as typed (session 42's `opener-left-open-typed`); one
+    // left in its settings is shown as typed already (above).
     node.error = dollars ? 'opens a formula with no closing `$$`'
       : sigil ? `sigil has no closing \`${sigil[1]}>\`` : 'tag has no closing `>`'
     // Markdown's `$$`: a blank line ended it, so the recovery reads again from its top-level block (#1049).
@@ -900,6 +923,8 @@ function exitEnscribeLongFormClose(token) {
 /** The error an opener left open carries: the words its warning says. The gate's flag for an opener with no closer
  *  says the same (#1096; normalize-to-canonical.js, `asLeftOpen`). */
 export const NO_CLOSING_TAG = 'long-form tag has no closing tag'
+/** The run's words for a named tag whose `>` never came, shown as typed (recover-unclosed-tags.js, `shownFor`; #1152). */
+export const NO_CLOSING_GT = 'tag has no closing `>`, so it is shown as typed: write `\\<` or a space after the `<` where it is no tag'
 
 function exitEnscribeLongFormTag(token) {
   const node = this.stack[this.stack.length - 1]

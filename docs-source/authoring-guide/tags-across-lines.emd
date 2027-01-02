@@ -27,7 +27,9 @@ line of its own.
 <# Blank lines included #>
 
 An open tag holds its paragraph across a blank line too, so one tag can hold more
-than one paragraph. Here is a footnote of two paragraphs, written inside a sentence:
+than one paragraph. Its settings are the exception: a blank line ends them, and an
+opener left without its <`>`> is shown as typed, while the run says so. Here is a
+footnote of two paragraphs, written inside a sentence:
 
 <``` #code:tal-blank enscribe |
 A claim.<note | The first paragraph of the note.

@@ -262,7 +262,7 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow, displayDollars
           const hold = effects.check({ tokenize: endsHere(lineBlank), partial: true }, nok, consumeEol)
           // A tag that a blank line ends (Markdown's `$$`, whose closer is its opener; #1011) holds no blank line: the
           // paragraph ends before one, and the tag is unclosed there.
-          if (heldFor === 'line') return effects.check({ tokenize: tokenizeNextLineBlank, partial: true }, nok, hold)(code)
+          if (heldFor === 'line') return effects.check(nextLineBlank, nok, hold)(code)
           return hold(code)
         }
 
@@ -475,6 +475,10 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow, displayDollars
  * Is the line after this line ending blank (nothing but spaces or tabs), or is there none?
  * @type {Tokenizer}
  */
+/** Is the next line blank? Partial: at a line ending, it asks and consumes nothing. Shared with the finder, where a blank
+ * line ends an opener's settings at the start of a block (syntax.js, `attrSection`). @type {Construct} */
+export const nextLineBlank = { tokenize: tokenizeNextLineBlank, partial: true }
+
 function tokenizeNextLineBlank(effects, ok, nok) {
   return function start(code) {
     effects.enter('lineEnding')
@@ -661,9 +665,9 @@ function waitingSpan(probe) {
 }
 
 /**
- * Is the last Enscribe tag the child text tokenizer entered still open, with its content begun? And if it is, does a
- * blank line end it (`line`: Markdown's `$$` and a formula tag opened in a line, marked so by their tokenizers, #1011,
- * #967) or not (`tag`)?
+ * Is the last Enscribe tag the child text tokenizer entered still open? A tag is open from its `<` to its closer, in
+ * its settings as in its text (#1152; reply 104 to session 41): the reading has entered its token and not ended it. And
+ * if it is, does a blank line end it (`line`) or not (`tag`)? That is data, by the state the tag is in (`BLANK_LINE`).
  * Read incrementally: the events read last time are not read again, unless the child has since
  * rewound them (an attempt that failed), in which case they are read from the start.
  * @param {any} probe
@@ -684,8 +688,28 @@ function enscribeTagOpen(probe) {
   }
   seen.length = events.length
   seen.lastEvent = events[events.length - 1]
-  if (!(seen.tag && !seen.tag.end && seen.tag._enscribeContent)) return false
-  return seen.tag._enscribeEndsAtBlankLine ? 'line' : 'tag'
+  if (!(seen.tag && !seen.tag.end)) return false
+  return BLANK_LINE[stateOf(seen.tag)]
+}
+
+/**
+ * What a blank line does to a tag open at a line's end, by the state the tag is in (shorthand-syntax.md, "A tag holds its
+ * paragraph open"): it ends an opener's settings (reply 104 to session 41: an author does not mean one inside them),
+ * Markdown's `$$` and a formula tag opened in a line (#1011, #967); a tag's text holds it. `line`: the paragraph holds the
+ * next line unless it is blank; `tag`: it holds the next line whatever it is.
+ */
+const BLANK_LINE = { settings: 'line', formula: 'line', text: 'tag' }
+
+/**
+ * The state of a tag the reading has entered and not ended: in its settings until its text begins (the finder marks
+ * that, `_enscribeContent`, syntax.js), and its text a formula's where the finder marks it so (`_enscribeEndsAtBlankLine`:
+ * Markdown's `$$`, a formula tag opened in a line).
+ * @param {any} tag
+ * @returns {keyof typeof BLANK_LINE}
+ */
+function stateOf(tag) {
+  if (!tag._enscribeContent) return 'settings'
+  return tag._enscribeEndsAtBlankLine ? 'formula' : 'text'
 }
 
 /** The flow constructs keyed on a character, without those every line is offered (`null`). */

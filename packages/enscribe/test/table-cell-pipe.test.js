@@ -58,6 +58,8 @@ export async function run() {
     {
       const file = process(write('| x<note | cell footnote> |', '| H |\n|---|\n'));
       const out = String(file);
+      // The first cell ends in the tag's settings, before its `>`: the opener is left open there and shown as typed,
+      // and the run says so (#1152; replies 104 and 106 to session 41).
       assert.deepStrictEqual(tds(out), ['x&#x3C;note', 'cell footnote>'],
         `${spelling}: the tag's unescaped pipe splits the row into two cells, and both are rendered (nothing is dropped)`);
       assert.ok(!/noteref|data-note-id/.test(out), `${spelling}: no footnote: the tag was cut in two`);

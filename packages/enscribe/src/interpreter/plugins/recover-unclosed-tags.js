@@ -148,13 +148,13 @@ export function recoverUnclosed(tree, processor, source) {
       // At block position: the flagged opener, or the tag it stands for where it is whole with no closer (#1112), then
       // the recovered blocks. On the document's last line such a tag took nothing, and nothing follows it.
       const { blocks } = reparse(child, processor, false);
-      tree.children.splice(i, 1, isTagWithNoContent(child) ? withNoContent(child) : marker(child), ...blocks);
+      tree.children.splice(i, 1, isTagWithNoContent(child) ? withNoContent(child) : shownFor(child), ...blocks);
       i += blocks.length; // skip the just-spliced (already-recovered) flow
     } else if (flow && child?.type === 'paragraph' && isUnclosed(child.children?.[child.children.length - 1])) {
       // Inside a paragraph: the tag ran to the end of the paragraph, so it is its last child.
       const error = child.children[child.children.length - 1];
       const { blocks, gap, joins } = reparse(error, processor, true);
-      const flag = isTagWithNoContent(error) ? withNoContent(error) : marker(error);
+      const flag = isTagWithNoContent(error) ? withNoContent(error) : shownFor(error);
       const head = { ...child, children: [...child.children.slice(0, -1), flag] };
       if (head.position && flag.position) head.position = { ...head.position, end: flag.position.end };
       if (joins) {
@@ -171,18 +171,21 @@ export function recoverUnclosed(tree, processor, source) {
       }
       tree.children.splice(i, 1, head, ...blocks);
       i += blocks.length;
-    } else if (!flow && isUnclosed(child) && child.form === 'long' && typeof child.opener === 'string') {
-      // Where no block may stand (a heading, for one), a long form opened in a line (a formula tag, #967) is not split;
-      // its flag stands at its opener, and the words it took are read as the words of that line, behind the opener, as
-      // in a paragraph (reparse), so the heading keeps them read. A Markdown table's cell is not such a place: the one
-      // cell reader reads its words as a paragraph's.
+    } else if (!flow && isUnclosed(child) && ((child.form === 'long' && typeof child.opener === 'string') || child.noClosingGt)) {
+      // Where no block may stand (a heading, a table's cell), a long form opened in a line (a formula tag, #967), or an
+      // opener left in its settings (#1152), is not split; its flag, or its characters as typed (`shownFor`), stand at
+      // its opener, and the words it took are read as the words of that line, behind the opener, as in a paragraph
+      // (reparse), so the heading keeps them read.
       const { blocks } = reparse(child, processor, true);
       const line = blocks.length === 1 && blocks[0].type === 'paragraph' ? blocks[0].children : null;
       const typed = { type: 'text', value: child.content };
       if (child.contentPlaces?.length && child.position) typed.position = { start: placeAt(child.contentPlaces, 0), end: child.position.end };
       const words = line ?? [typed];
-      tree.children.splice(i, 1, marker(child), ...words);
+      tree.children.splice(i, 1, shownFor(child), ...words);
       i += words.length;
+    } else if (child?.type === 'enscribeTagError' && child.noClosingGt && !isUnclosed(child)) {
+      // A named tag whose `>` never came, with nothing after it: its characters as typed, and nothing to read.
+      tree.children.splice(i, 1, shownFor(child));
     } else if (readBox(child)) {
       // A box that kept its children: they are blocks, read once; an unclosed tag among them is recovered in place, and
       // its words are read again in the box's place, the box among their holders, as its words were read (the reader's
@@ -353,6 +356,23 @@ function withNoContent(error) {
  * the opener ends. The content is dropped from the marker: it no longer holds the rest of the
  * document.
  */
+/**
+ * What stands where an opener left open stood. An opener whose settings reached the end of their paragraph before its
+ * `>` (`noClosingGt`, from-markdown.js; #1152) is shown as typed: its `<` and name stand where the author wrote them, as
+ * text that carries its warning to the run, and nothing on the page is flagged (reply 106 to session 41: "the page reads
+ * as if the `<` were plain text"; `leftOpenWords`, as for an HTML opener left open). Every other opener left open is
+ * flagged where it opens (`marker`), until one rule shows them all (session 42's `opener-left-open-typed`).
+ * @param {object} error - the opener's error node
+ * @param {object} [position] - where the reading marked the opener, where it did
+ */
+function shownFor(error, position) {
+  if (!error.noClosingGt) return marker(error);
+  const typed = error.source.slice(0, error.source.length - error.content.length);
+  const at = position ?? (error.position && error.contentPlaces?.length
+    ? { start: error.position.start, end: placeAt(error.contentPlaces, 0) } : error.position);
+  return leftOpenWords({ typed, words: `${typed.replace(/\s+/g, ' ')} — ${error.error}`, rule: 'tag-error' }, at);
+}
+
 function marker(error) {
   const flagged = { ...error, content: '' };
   delete flagged.contentPlaces;
@@ -507,9 +527,10 @@ function byPlace(places, blocks = new Set()) {
   };
 }
 
-/** The opener as typed: Markdown's `$$`, or a formula tag's opening tag. */
+/** The opener as typed: a formula tag's opening tag, or the `<` and name of an opener whose settings a blank line
+ * ended (#1152), which the error names; else Markdown's `$$`. */
 function openerOf(error) {
-  return error.form === 'short' ? '$$' : error.opener;
+  return typeof error.opener === 'string' ? error.opener : '$$';
 }
 
 /** The unclosed errors in `node`, in document order, that a blank line ended and that stand in a paragraph. */
@@ -545,7 +566,7 @@ function putFlagsBack(tree, openers) {
     // The reading was told exactly the places of these openers, so each marked place has its opener: a flag where an
     // error found it, or an HTML opener's characters as words that carry their warning.
     const opener = openers.get(node.at);
-    parent.children.splice(index, 1, opener.error ? marker(opener.error) : leftOpenWords(opener, node.position));
+    parent.children.splice(index, 1, opener.error ? shownFor(opener.error, node.position) : leftOpenWords(opener, node.position));
     return index + 1;
   });
 }
@@ -635,7 +656,7 @@ function closerOnItsLine(text, k, kind) {
 function leftOpenWords(opener, position) {
   return {
     type: 'text', value: opener.typed, position,
-    data: { enscribeWarning: { words: opener.words, rule: 'html-left-open' } },
+    data: { enscribeWarning: { words: opener.words, rule: opener.rule ?? 'html-left-open' } },
     ...(position ? { constructs: [{ kind: 'shown-as-typed', start: position.start, end: position.end }] } : {}),
   };
 }

@@ -554,6 +554,7 @@ a new warning, or after which a script that calls the package must change.
 
 ### The editor and the live page
 
+- On a live page, the settings panel's Theme menu stays when the page beside the source is drawn with the panel open, and a theme picked there is shown. Before, in the default look, a change removed the Theme menu from the open panel, and a theme picked emptied the menu and wrote the theme's CSS into it: the menu and the page's look had one id.
 - Save on a one-file page writes its words where a script stands in the page's head before them, as one a browser's extension can add. In 0.5.1, such a page was saved with its words in a comment of its head, and reopened without them, or was not saved.
 - When Save cannot write the file, the status beside the buttons says "Save failed". The note behind it gives the browser's reason, such as a file that was moved. The next Save asks where to save. In 0.5.1, the page said nothing, and each later Save tried the same file again.
 - A page you can edit has three buttons, View, Edit and Side by side, on an article and on a book's chapter. Switching does not load the page again, and the next page opens the same way. While you edit, a page shows the text it takes from other files; in 0.5.1, an Edit/Read button loaded the page again and dropped your change, and there were Source and Preview tabs and a layout button.

@@ -227,4 +227,17 @@ export function run() {
     }
     console.log('PASS: #1083 — a $$ left open in the words of a tag left open: the run ends, and the tags left open are flagged');
   }
+
+  // ── #1155: a block read again in a box is read in the box's place ──
+  // The recovery reads a box's words again with a reader made fresh (#1083 above), which starts from the tags the first
+  // reading stands in ("the box among their holders"): so a `<nav>`'s item after a `$$` left open in the nav is the nav's
+  // item, not a tag at the top of a file. Written for this test.
+  {
+    const src = '<meta type=website>\n<title | T>\n</meta>\n\n<nav>\n<item src=a | A>\n\nWords $$ x +\ny\n\n<item src=b | B>\n</nav>\n';
+    const file = buildEnscribePipeline({ embedResources: false }).processSync(src);
+    const nav = (String(file).match(/<nav[\s\S]*?<\/nav>/) ?? [''])[0];
+    assert.match(nav, /<item data-src="b">B<\/item>/, `#1155: the nav's second item is an item: ${nav}`);
+    assert.deepEqual(file.messages.map((m) => m.reason), ['$$ — opens a formula with no closing `$$`'], '#1155: the formula left open is the one warning');
+    console.log('PASS: #1155 — a block read again in a <nav> is read in the nav\'s place: the item after it is the nav\'s');
+  }
 }

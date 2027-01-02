@@ -461,13 +461,20 @@ function flagsToRead(tree, text, told, skipped) {
  * extensions its plugins registered, so running the plugins again registers Enscribe's syntax twice, and the two copies
  * of the paragraph that holds a tag's lines then ask each other without end. Inside `reparse`, recursive content, a
  * table's cell and the strict modes, the processor has read before it gets here; at the document's top level it has not.
+ * It reads in the place the processor reads in: its reader's states start from the tags the processor's reading stands
+ * in (`enscribeReading`'s holders, parser/index.js), as a box's words are read again "the box among their holders"
+ * (shorthand-syntax.md, "A long form whose closer starts a later line"). So an `<item>` after a block read again in a
+ * `<nav>` is the nav's item (#1155).
  * @param {import('unified').Processor} processor
  * @param {import('unified').Plugin} plugin
  */
 function freshReader(processor, plugin) {
   const reader = unified();
   for (const [attacher, ...options] of processor.attachers) reader.use(attacher, ...options);
-  return reader.use(plugin);
+  reader.use(plugin);
+  const holders = processor.freeze().data('enscribeReading')?.holders ?? [];
+  reader.freeze().data('enscribeReading')?.holders.push(...holders);
+  return reader;
 }
 
 /**

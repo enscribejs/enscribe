@@ -603,9 +603,9 @@ export function run() {
     assert.deepEqual(node._parsedCells.rows, [[{ text: '1' }, { text: '2' }]], 'the table is read');
     assert.ok(!('flags' in node._parsedCells), 'no flag row: the words are not lost, so the table says nothing of them');
     assert.equal(node._wordsNotRead, 'A paragraph *beside* the rows.', 'the words beside the rows, as typed');
-    assert.deepEqual(messages.map((m) => [m.ruleId, m.reason]), [['table:words-not-read',
-      'words — not read inside <table>; shown as typed. A <table md> holds one Markdown table, and a caption comes first.']], 'one warning, the one sentence');
-    console.log('PASS: normalize-to-canonical: words beside a <table md>\'s rows are kept as typed and said (table:words-not-read)');
+    assert.deepEqual(messages.map((m) => [m.ruleId, m.reason]), [['table:text-not-read',
+      'text — not read inside <table>; shown as typed. A <table md> holds one Markdown table, and a caption comes first.']], 'one warning, the one sentence');
+    console.log('PASS: normalize-to-canonical: words beside a <table md>\'s rows are kept as typed and said (table:text-not-read)');
   }
 
   // --- -headers on a tagged Markdown table: the first row is a body row (read where the cells are) ---

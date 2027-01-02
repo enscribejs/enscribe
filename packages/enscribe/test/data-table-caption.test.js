@@ -232,7 +232,7 @@ test('Markdown: a <caption> below the rows is shown as typed after the table, in
   assert.deepEqual(r.tables[0].flags, [], JSON.stringify(r.tables[0].flags));
   assert.ok(r.html.includes('&#x3C;caption | Late>'), 'the caption below the rows is shown as typed');
   assert.deepEqual(r.messages.filter((m) => /not read inside <table>/.test(m.reason)).map((m) => m.reason),
-    ['words — not read inside <table>; shown as typed. A <table md> holds one Markdown table, and a caption comes first.']);
+    ['text — not read inside <table>; shown as typed. A <table md> holds one Markdown table, and a caption comes first.']);
 });
 
 test('JSON: a <caption> below the rows makes the data unreadable, and the reader\'s message is the one message', () => {

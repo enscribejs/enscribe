@@ -224,7 +224,7 @@ const DEFERRED_MARKERS = new Set(['toc']);
 const CHILD_STRIP_APPARATUS = new Set(['meta']);
 
 // Why an <include>'s words are not read (core/words-not-read.js): what it reads instead.
-const INCLUDE_TAKES_NO_WORDS = 'An <include> takes no words: it brings its file in where it stands.';
+const INCLUDE_TAKES_NO_WORDS = 'An <include> takes no text: it brings its file in where it stands.';
 
 // What the run says of a <config> in a file the main file brings in, a part's own or an include's (master-document.md,
 // §<config>): a run warning at its line.

@@ -156,7 +156,7 @@ content:
     a design of its own (#865). A table with no format word and no rows
     (`<tr>`) is no table written in HTML: its caption and title are drawn
     over an empty table, and the words of its body are shown as typed after
-    it, with the run warning `table:words-not-read` (#892).
+    it, with the run warning `table:text-not-read` (#892).
     The JATS importer reuses this no-format path for complex (colspan / rowspan /
     multi-row-header) tables it can't express as a flat enscribe table (#106): it
     keeps the grid as an HTML layout but stamps `_htmlTable` with each cell's
@@ -400,7 +400,7 @@ the second is still a row of data.
   words do, so that the page does not change when the source's lines do; the message in the run
   stands at the caption's line and column. The row-length rule does not count that row.
 - In a Markdown table it stands beside the rows, and is shown as typed after the table, as anything
-  beside the rows is (reply 36-30), with a run warning: "words — not read inside `<table>`; shown as
+  beside the rows is (reply 36-30), with a run warning: "text — not read inside `<table>`; shown as
   typed. A `<table md>` holds one Markdown table, and a caption comes first."
 - In JSON and YAML it is read as JSON or YAML. Mostly that makes the data unreadable: the reader's
   message is the one message ("Table: Enscribe cannot read the JSON: …"), and no row is shown. Inside a
@@ -624,11 +624,11 @@ cell: "Table: words outside a cell are not shown: " and the words. These message
 table is read by Enscribe's own reader (#865's design).
 
 **A table with no format word and no rows** (no `<tr>`), such as one that holds only its caption while its rows are
-still to be written, is no table written in HTML, and no reader reads its words as rows. The page draws its caption and
-title over an empty table, with its number where it has one, as for any table. The words of its body, if it holds any,
-are shown as typed after it, and the run says so in the one sentence of words a tag does not read: "words — not read
+still to be written, is no table written in HTML, and no reader reads its text as rows. The page draws its caption and
+title over an empty table, with its number where it has one, as for any table. The text of its body, if it holds any,
+is shown as typed after it, and the run says so in the one sentence of text a tag does not read: "text — not read
 inside `<table>`; shown as typed. A `<table>` with no format word holds rows written in HTML (`<tr>`), and this one
-holds none." (`table:words-not-read`; #892; `principles.md`, "Words a tag does not read are shown as typed").
+holds none." (`table:text-not-read`; #892; `principles.md`, "Text a tag does not read is shown as typed").
 
 ## JATS mapping
 

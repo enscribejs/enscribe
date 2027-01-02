@@ -716,7 +716,7 @@ function taggedMarkdownTableCells(node, file, run) {
   if (blocks.length === 1) return cells;
   // The tag holds one Markdown table. What stands beside it (a prose paragraph, a second table, a <caption> below the
   // rows) is not read as the table's: it is shown as typed after the table, and the run says so, in the one sentence of
-  // words a tag does not read (principles.md, "Words a tag does not read are shown as typed"; reply 36-30).
+  // words a tag does not read (principles.md, "Text a tag does not read is shown as typed"; reply 36-30).
   node._wordsNotRead = typedWords(blocks.filter((block) => block !== table).map((block) => typed.get(block)).join('\n\n'));
   file?.message?.(wordsNotReadSentence('table', TABLE_MD_READS_ONE_TABLE), node, `table:${WORDS_NOT_READ_RULE}`);
   return cells;

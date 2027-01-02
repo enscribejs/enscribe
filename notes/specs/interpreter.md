@@ -2205,8 +2205,10 @@ when the libraries are: it needs no citation in the text.
   in citing order) for a format that needs an entry for each citation: the JATS export writes them in `<back>`
   ("JATS", below). A list narrowed to a place holds only that place's works, so JATS writes its own list then too.
 - **Ids** (reply 29-109, Q2). Each entry's id is `ref-{KEY}` in the first list, in document order, that holds the
-  work, and `ref-{KEY}-2`, `ref-{KEY}-3` in each later list that holds it, so that no two elements share an id. A list
-  takes only the id its author gave its marker.
+  work, and `ref-{KEY}-2`, `ref-{KEY}-3` in each later list that holds it, so that no two elements share an id. A copy's
+  number passes by one that would give another work's id (a key `KEY-2` of the library). The name so chosen asks the
+  page's holder (§8.2, `freeId`), so it never takes an id the author wrote: an element the author names `ref-KEY` keeps
+  it, and the entry is `ref-KEY-2`. A list takes only the id its author gave its marker.
 - **Links** (reply 29-109, Q2). Each citation names, for each work it cites, the entry it goes to: the work's entry in
   the first list named to the innermost place that holds the citation (a citation in a note where the note's mark stands, "The groups")
   that holds the work; for a citation in no named place, in the first list of the whole document that holds it; else in
@@ -2825,7 +2827,16 @@ is `note-2-2`. The author's id stands, in either order, and nothing is said: the
 entry made later took the other's place in the registry, which keeps a type's entries by id: two notes shared one id
 and one note's mark linked nowhere, or a figure lost its number. A box's run (a minipage) has a registry of its own,
 and its heading step, which makes no address there, hands that registry the box's own ids, so the rule holds in a box
-too. An id made outside the registry (a note's mark, `noteref-N`) is not covered: #1148.
+too.
+
+**Every id Enscribe makes asks the same holder (#1148; reply 29-173).** The registry is the holder of the ids the page
+holds, and its one method `freeId` makes a free name from the one wanted: that name, or it with `-2`, `-3`. Three
+makers ask it: `assign`, for a target the author gave no id; note placement, for a note's mark (`noteref-N`, which the
+mark and the note's way back read from the note's entry, `refId`); and the list step, for an entry of a list of
+references (`ref-KEY`, "Ids" in §3.12, which the citations' `data-refs` read). A heading's address asks the same ids
+with the same helper before it hands them on. **Ids that begin with `enscribe-` are the page's own** (its settings
+panel, its menu, the styles and files a live page carries): no made id takes one, and an author who writes one meets
+the page's parts, with no warning (reply 29-173).
 
 ### 8.3 Methods
 
@@ -2833,6 +2844,8 @@ too. An id made outside the registry (a note's mark, `noteref-N`) is not covered
   entry is about: the entry keeps its position, and the duplicate-id warning (above) is about it. With no `id`, the
   entry's id is made, never one the page holds (§8.2).
 - `holdIds(ids)` — the ids the page holds, which a made id never takes; the heading step gives them, before numbering.
+- `freeId(name)` — a free name made from `name` (it, or it with `-2`, `-3`), held from then on: `assign`, a note's
+  mark and a list's entry make their ids with it.
 - `lookup(type, id)` — find by type + id.
 - `findByLabel(id)` — find a colon-id across all types.
 - `entries(type)` — get all entries of a type in assignment order.

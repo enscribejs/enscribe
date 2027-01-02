@@ -22,7 +22,7 @@ import { fromDom } from 'hast-util-from-dom';
 import { find, html as htmlSchema, svg as svgSchema } from 'property-information';
 import { VFile } from 'vfile';
 import { buildRenderingPipeline, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL } from '../interpreter/index.js';
-import { ENSCRIBE_PAGE_TREE } from '../core/file-data-keys.js';
+import { ENSCRIBE_PAGE_TREE, ENSCRIBE_BOOK_PAGE } from '../core/file-data-keys.js';
 import { messageFile, messageWords } from '../core/message-file.js';
 import { consoleLevel } from '../core/console-record.js';
 import { readElements, enscribeNames, rootNames } from './read-elements.js';
@@ -147,6 +147,10 @@ class Library {
     const pageNode = new Map();
     const hast = fromDom(root, { afterTransform: (node, made) => pageNode.set(made, node) });
     const file = new VFile({ path: this.doc.location?.href });
+    // The author's page is the frame, and the library writes each tag's own parts only: a book is read as a page of a
+    // book is, with no lists, foot links or arrows of its own (book-navigation.md, "A book written in HTML, in the
+    // browser"; reply 39-128). The mark is read for a book alone.
+    file.data[ENSCRIBE_BOOK_PAGE] = true;
     const { tree, nodes } = readElements(hast, { file });
     // 2. Today's page, with the links.
     const proc = buildRenderingPipeline(this.settings.engine);

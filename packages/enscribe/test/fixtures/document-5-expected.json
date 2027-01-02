@@ -11514,7 +11514,9 @@
                             }
                           ],
                           "data": {
-                            "keepsPlace": true
+                            "ownSettings": {
+                              "note-position": "bottom"
+                            }
                           }
                         }
                       ]
@@ -12065,7 +12067,12 @@
                             }
                           }
                         }
-                      ]
+                      ],
+                      "data": {
+                        "ownSettings": {
+                          "note-position": "margin"
+                        }
+                      }
                     }
                   ]
                 }

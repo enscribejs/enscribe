@@ -173,4 +173,4 @@ Some things a document in the shorthand can hold are not read from HTML yet:
 <li> an Enscribe tag inside a table's cell.
 </list>
 
-A book written in HTML builds as a book written in the shorthand does: <`enscribe build`> writes its pages, not a built file. <a what-works | What Works Today> lists what works now.
+A book written in HTML builds as a book written in the shorthand does: <`enscribe build`> writes its pages, not a built file. In a browser, the library shows the book as one long page, each chapter after the one before. It adds no list of chapters and no links between them, since the page is yours. To give the book its lists, build it with <`enscribe build`>. <a what-works | What Works Today> lists what works now.

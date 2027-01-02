@@ -1697,7 +1697,9 @@
                             }
                           ],
                           "data": {
-                            "keepsPlace": true
+                            "ownSettings": {
+                              "note-position": "bottom"
+                            }
                           }
                         }
                       ]

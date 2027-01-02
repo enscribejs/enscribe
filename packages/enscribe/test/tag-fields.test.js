@@ -7,7 +7,6 @@
 
 import assert from 'node:assert/strict';
 import { VOCABULARY, TRAITS } from '@enscribejs/ehtml';
-import { FRAMEABLE_ELEMENTS } from '../src/core/frameable-elements.js';
 import { KIND_META } from '../src/interpreter/lib/frameable.js';
 import { NUMBERED_TAGNAMES } from '../src/interpreter/plugins/numbering.js';
 import { THEOREM_PREFIXES } from '../src/interpreter/handlers/theorem.js';
@@ -23,10 +22,6 @@ const DIFFERENCES = [
   // `<diagram mermaid>`, `<figure>` is `<fig>`): entries no tag reaches. An author sees nothing of them. KIND_META's
   // `mermaid` and `abc` are the exception: the diagram's handler looks its label up by the engine's word, which is why
   // KIND_META has no `diagram`.
-  'FRAMEABLE_ELEMENTS holds csv, a second spelling of table',
-  'FRAMEABLE_ELEMENTS holds tsv, a second spelling of table',
-  'FRAMEABLE_ELEMENTS holds mermaid, a second spelling of diagram',
-  'FRAMEABLE_ELEMENTS holds abc, a second spelling of diagram',
   'KIND_META holds csv, a second spelling of table',
   'KIND_META holds tsv, a second spelling of table',
   'KIND_META holds mermaid, a second spelling of diagram',
@@ -88,8 +83,8 @@ export async function run() {
   const exhibits = keysWhere((spec) => spec.carries.includes('title') && spec.carries.includes('caption'));
   const exhibitWhat = { is: 'carries a title and a caption', not: 'does not carry a title and a caption' };
 
-  // The exhibit tags: FRAMEABLE_ELEMENTS, and KIND_META with each one's label word.
-  found.push(...membership('FRAMEABLE_ELEMENTS', FRAMEABLE_ELEMENTS, exhibits, exhibitWhat));
+  // The exhibit tags: KIND_META, with each one's label word.
+  // FRAMEABLE_ELEMENTS reads the fields (frameable-from-fields): nothing to compare.
   found.push(...membership('KIND_META', KIND_META.keys(), exhibits, exhibitWhat));
   for (const [name, { prefix }] of KIND_META) {
     const series = seriesOf(entryOf(name));

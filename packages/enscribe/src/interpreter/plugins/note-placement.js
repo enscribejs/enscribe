@@ -50,6 +50,7 @@ import { makeTag, makeInternalMarker, isEnscribeTag } from '../../core/tag.js';
 import { walkReplace } from '../../core/walkers/walk-replace.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { ENSCRIBE_NOTES_PENDING } from '../../core/file-data-keys.js';
+import { ensureRegistry } from '../../core/registry.js';
 import { findTag } from '../lib/ast-helpers.js';
 import { findOrCreateBackMatter } from '../lib/back-matter.js'; // #264: shared home
 import { resolveConfigEnum } from '../lib/config-helpers.js';
@@ -306,8 +307,10 @@ export function enscribeNotePlacement() {
     // marker (Step 3) and the list-item (makeNoteListItem) read the same `entry.refId` instead of
     // each rebuilding `noteref-${number}` — they must agree, and a single source is the only way
     // a later rewrite (e.g. the minipage scope-qualification) keeps them in lockstep. entry.number
-    // is set by now (numberRegistry ran in apply-numbers, before this placement step).
-    for (const { entry } of pending) entry.refId = `noteref-${entry.number}`;
+    // is set by now (numberRegistry ran in apply-numbers, before this placement step). The id is made as every id
+    // Enscribe makes is, by the page's holder, so it never takes one the author wrote (#1148; interpreter.md §8.2).
+    const page = ensureRegistry(file);
+    for (const { entry } of pending) entry.refId = page.freeId(`noteref-${entry.number}`);
 
     // ─── Step 1: collection-unit-membership map ────────────────────────
     //

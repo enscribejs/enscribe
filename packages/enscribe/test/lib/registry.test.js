@@ -75,6 +75,11 @@ export function run() {
     assert.equal(r.assign('note', null).id, 'note-2', 'reset forgets the held ids: note-2 is free again');
     r.assign('note', 'note-4');
     assert.equal(r.assign('note', null).id, 'note-4-2', 'a made id steps aside for an id given to assign before, held or not');
+    // Every id Enscribe makes asks the same holder (#1148): a note's mark and a list's entry make theirs with freeId.
+    r.holdIds(['noteref-1']);
+    assert.equal(r.freeId('noteref-1'), 'noteref-1-2', 'freeId steps aside for an id the page holds');
+    assert.equal(r.freeId('noteref-1'), 'noteref-1-3', 'and holds what it makes');
+    assert.equal(r.freeId('ref-lark2020'), 'ref-lark2020', 'a free name is as wanted');
     console.log('PASS: registry: a made id never takes an id the page holds; it takes the next free name');
   }
 

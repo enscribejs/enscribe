@@ -29,6 +29,7 @@
 
 import { makeInternalMarker } from '../../core/tag.js';
 import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_NOTES_PENDING, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
+import { ensureRegistry } from '../../core/registry.js';
 import { sayEmptyList } from '../lib/empty-list.js';
 import { plugins } from '../lib/citation-js.js';
 import { DEFAULT_CITATION_STYLE, citationFormOf, printsAuthorsAlone } from '../lib/citation-styles.js';
@@ -464,13 +465,16 @@ export function enscribeBibliography() {
 
     // Each entry's id (interpreter.md, "Placement"; reply 29-109, Q2): `ref-KEY` in the first list, in document order,
     // that holds the work; `ref-KEY-2`, `ref-KEY-3` in each later list that holds it, so no two elements share an id.
+    // The name chosen asks the page's holder, as every id Enscribe makes does, so it never takes an id the author wrote
+    // (#1148; interpreter.md §8.2): an element the author names `ref-KEY` keeps it, and the entry is `ref-KEY-2`.
     const copies = new Map();
+    const page = ensureRegistry(file);
     // A copy's number passes by one that would give another work's id (a key `KEY-2` of the registry).
     const entryId = (key) => {
       let n = (copies.get(key) ?? 0) + 1;
       while (n > 1 && registry.cslById.has(`${key}-${n}`)) n += 1;
       copies.set(key, n);
-      return n === 1 ? `ref-${key}` : `ref-${key}-${n}`;
+      return page.freeId(n === 1 ? `ref-${key}` : `ref-${key}-${n}`);
     };
 
     // A list of the works it holds. An authored list that holds no work is a "produces-nothing" placement element (#413

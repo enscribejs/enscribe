@@ -9,13 +9,22 @@
 // plugins/normalize-to-canonical.js, which asks this list; #676, rule A of reply 40-132), the gate's frameable step
 // flags a second caption, and a heading in a member's box has no address (heading-addresses.js).
 
-/** The members of the frameable class, by tagname (a shorthand the gate rewrites, `<csv>` or `<mermaid>`, included). */
+import { VOCABULARY } from '@enscribejs/ehtml';
+
+/** The exhibits, by the vocabulary's fields: every entry that carries a title and a caption (`carries`; packages/ehtml/traits.md). */
+const EXHIBITS = Object.entries(VOCABULARY)
+  .filter(([key, spec]) => spec._sourceFile === `${key}.md` && spec.carries?.includes('title') && spec.carries.includes('caption'))
+  .map(([key]) => key);
+
+/**
+ * The members of the frameable class, by tagname, read from the vocabulary (design-traits-1.md, step 2): each exhibit,
+ * and each short name of an exhibit that writes its format word (`<csv>` is `<table csv>`, `<mermaid>` is
+ * `<diagram mermaid>`; the entries' `shorthand_expansions`), since the parser asks before the gate renames them. An
+ * alias that writes no word (`<figure>`) is not a member, as it was not in the list this replaces.
+ */
 export const FRAMEABLE_ELEMENTS = new Set([
-  'fig', 'table', 'csv', 'tsv', 'mermaid', 'abc',
-  'diagram',   // #22 slice 3: the diagram host
-  'svg', 'frame',
-  'aside',     // #31: aside joins the frameable class
-  'minipage',  // #115: its body is a sealed sub-document; its caption and title are carried beside it
+  ...EXHIBITS,
+  ...EXHIBITS.flatMap((key) => (VOCABULARY[key].shorthand_expansions ?? []).filter(({ expands_to: to }) => to?.positional).map(({ shorthand }) => shorthand)),
 ]);
 
 /**

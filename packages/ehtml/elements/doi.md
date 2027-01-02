@@ -4,6 +4,10 @@ html_name: emd-doi
 category: metadata
 source_position: named
 semantic_family: quotation-and-sourcing
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: doi
   is_html_native: false

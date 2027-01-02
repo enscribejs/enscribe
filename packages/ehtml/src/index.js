@@ -6,5 +6,5 @@
 // `npm run build` here, and guarded against staleness by the
 // `pretest` regenerate-and-diff check.
 
-export { VOCABULARY, VOCABULARY_ERRORS } from './data.js';
+export { VOCABULARY, VOCABULARY_ERRORS, TRAITS } from './data.js';
 export { idPrefixOf } from './id-prefix.js';

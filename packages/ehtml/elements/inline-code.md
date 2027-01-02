@@ -4,6 +4,11 @@ html_name: code
 category: code
 source_position: inline
 semantic_family: notation
+carries: []
+body: embedded
+reader: code
+from: [written]
+shown: in-place
 html_output:
   element: inline-code
   is_html_native: false

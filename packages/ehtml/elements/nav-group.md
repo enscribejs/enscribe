@@ -4,6 +4,10 @@ html_name: emd-nav-group
 category: navigation
 source_position: named
 semantic_family: structural-scaffolding
+carries: []
+body: text
+from: [written]
+shown: moved
 html_output:
   element: nav-group
   is_html_native: false

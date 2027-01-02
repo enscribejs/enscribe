@@ -4,6 +4,11 @@ html_name: emd-proof
 category: theorem-family
 id_prefix: prf
 semantic_family: formal-statements
+carries: [title, label]
+body: text
+from: [written]
+shown: in-place
+series: proof
 html_output:
   element: proof
   is_html_native: false

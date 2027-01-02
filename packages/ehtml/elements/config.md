@@ -6,6 +6,9 @@ category: configuration
 source_position: top
 occurs: once
 semantic_family: declarations-and-metadata
+carries: []
+body: none
+shown: not-shown
 html_output:
   element: config
   is_html_native: false

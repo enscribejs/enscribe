@@ -4,6 +4,12 @@ html_name: emd-table
 category: frameables
 id_prefix: tab
 semantic_family: exhibit
+carries: [title, caption, label]
+body: embedded
+reader: rows
+from: [written, file, data]
+shown: in-place
+series: table
 html_output:
   element: table
   is_html_native: true

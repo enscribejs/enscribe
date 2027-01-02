@@ -3,6 +3,10 @@ semantic_role: glossary
 html_name: emd-glossary
 category: block-prose
 semantic_family: formal-statements
+carries: [title]
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: glossary
   is_html_native: false

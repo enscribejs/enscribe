@@ -3,6 +3,10 @@ semantic_role: article-body
 category: structural-regions
 source_position: top
 semantic_family: structural-scaffolding
+carries: []
+body: text
+from: [written]
+shown: in-place
 authoring: generated
 html_output:
   element: article-body

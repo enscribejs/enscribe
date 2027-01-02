@@ -4,6 +4,10 @@ html_name: emd-glossary-entry
 category: block-prose
 source_position: named
 semantic_family: formal-statements
+carries: [title, label]
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: glossary-entry
   is_html_native: false

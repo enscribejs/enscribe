@@ -4,6 +4,12 @@ html_name: emd-svg
 category: frameables
 id_prefix: fig
 semantic_family: exhibit
+carries: [title, caption, label]
+body: embedded
+reader: svg
+from: [written]
+shown: in-place
+series: figure
 html_output:
   element: svg
   is_html_native: true

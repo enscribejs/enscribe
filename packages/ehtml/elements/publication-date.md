@@ -4,6 +4,10 @@ html_name: emd-publication-date
 category: metadata
 source_position: named
 semantic_family: declarations-and-metadata
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: publication-date
   is_html_native: false

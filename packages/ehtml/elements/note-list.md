@@ -3,6 +3,9 @@ semantic_role: note-list
 category: block-prose
 source_position: named
 semantic_family: aside
+carries: []
+body: none
+shown: in-place
 # Generated output, never authored: notes auto-collect into <note-list> via the
 # enscribeNotePlacement plugin — an author never types it. `output-only` excludes
 # it from the authoring gallery entirely (contrast `authoring: generated`, which

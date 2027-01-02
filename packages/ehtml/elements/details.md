@@ -3,6 +3,10 @@ semantic_role: details
 html_name: details
 category: block-prose
 semantic_family: aside
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: details
   is_html_native: true

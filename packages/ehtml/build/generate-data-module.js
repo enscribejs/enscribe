@@ -33,6 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { compileInterchange, readTable } from './interchange.js';
 import { readEntryFile } from './entry-file.js';
+import { checkTraits } from './traits-check.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const VOCAB_DIR = join(__dirname, '..', 'elements');
@@ -42,6 +43,10 @@ const OUTPUT_PATH = join(__dirname, '..', 'src', 'data.js');
 // them. Same generator, same freshness check (check-data-fresh.js).
 const INTERCHANGE_DIR = join(__dirname, '..', 'interchange');
 const INTERCHANGE_OUTPUT_PATH = join(__dirname, '..', 'src', 'interchange.js');
+// The answers every entry gives (SPEC.md, "What a tag carries, what its body is, where its body comes from"): each value
+// an entry's carries, body, reader, from, shown or series may take, defined once. Written into data.js as TRAITS.
+const TRAITS_PATH = join(__dirname, '..', 'traits.md');
+
 
 /**
  * Phase 5 slice 5a (2026-05-29): walk a vocab spec and normalize every
@@ -182,6 +187,11 @@ function bindingName(key) {
 
 function generate() {
   const { entries, aliases, errors } = loadVocabularySource(VOCAB_DIR);
+  const { data: traits } = readEntryFile(readFileSync(TRAITS_PATH, 'utf8'), '../traits.md');
+  const problems = checkTraits(entries, traits);
+  if (problems.length > 0) {
+    throw new Error(`[ehtml] ${problems.length} answer(s) of the vocabulary do not match traits.md; src/data.js is not written:\n  ${problems.join('\n  ')}`);
+  }
 
   const lines = [];
   lines.push('// GENERATED — do not edit.');
@@ -216,6 +226,17 @@ function generate() {
     lines.push(`  ${JSON.stringify(shorthand)}: ${bindings.get(expands_to)},  // alias`);
   }
   lines.push('});');
+  lines.push('');
+
+  // TRAITS — every value an entry's carries, body, reader, from, shown or series may take (traits.md).
+  lines.push('const deepFreeze = (value) => {');
+  lines.push("  if (value && typeof value === 'object' && !Object.isFrozen(value)) {");
+  lines.push('    Object.freeze(value);');
+  lines.push('    for (const v of Object.values(value)) deepFreeze(v);');
+  lines.push('  }');
+  lines.push('  return value;');
+  lines.push('};');
+  lines.push(`export const TRAITS = deepFreeze(${emitJs(traits)});`);
   lines.push('');
 
   // VOCABULARY_ERRORS — empty in the normal state. Build-fail-on-YAML-error

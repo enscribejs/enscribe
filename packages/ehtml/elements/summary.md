@@ -5,6 +5,10 @@ category: block-prose
 source_position: named
 occurs: once
 semantic_family: aside
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: summary
   is_html_native: true

@@ -4,6 +4,10 @@ html_name: b
 category: inline-formatting
 source_position: inline
 semantic_family: emphasis-and-marking
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: b
   is_html_native: true

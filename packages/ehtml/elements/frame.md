@@ -4,6 +4,11 @@ html_name: emd-frame
 category: frameables
 id_prefix: fig
 semantic_family: exhibit
+carries: [title, caption, label]
+body: text
+from: [written]
+shown: in-place
+series: figure
 html_output:
   element: frame
   is_html_native: false

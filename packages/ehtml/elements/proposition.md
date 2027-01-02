@@ -4,6 +4,11 @@ html_name: emd-proposition
 category: theorem-family
 id_prefix: prop
 semantic_family: formal-statements
+carries: [title, label]
+body: text
+from: [written]
+shown: in-place
+series: proposition
 html_output:
   element: proposition
   is_html_native: false

@@ -4,6 +4,12 @@ html_name: emd-minipage
 category: frameables
 id_prefix: mp
 semantic_family: exhibit
+carries: [title, caption, label]
+body: embedded
+reader: enscribe
+from: [written]
+shown: in-place
+series: minipage
 html_output:
   element: minipage
   is_html_native: false

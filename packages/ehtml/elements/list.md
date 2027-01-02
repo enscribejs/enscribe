@@ -3,6 +3,10 @@ semantic_role: list
 html_name: ul
 category: block-prose
 semantic_family: primary-prose
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: ul
   is_html_native: true

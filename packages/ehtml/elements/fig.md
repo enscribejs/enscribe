@@ -6,6 +6,12 @@ html_counterparts:
 category: frameables
 id_prefix: fig
 semantic_family: exhibit
+carries: [title, caption, label]
+body: embedded
+reader: picture
+from: [file, data]
+shown: in-place
+series: figure
 html_output:
   element: fig
   is_html_native: true

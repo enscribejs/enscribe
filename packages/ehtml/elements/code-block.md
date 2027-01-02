@@ -4,6 +4,12 @@ html_name: emd-code-block
 category: code
 id_prefix: code
 semantic_family: notation
+carries: [label]
+body: embedded
+reader: code
+from: [written, data]
+shown: in-place
+series: listing
 html_output:
   element: code-block
   is_html_native: false

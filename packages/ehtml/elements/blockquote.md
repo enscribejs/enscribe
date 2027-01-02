@@ -3,6 +3,10 @@ semantic_role: blockquote
 html_name: blockquote
 category: block-prose
 semantic_family: quotation-and-sourcing
+carries: []
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: blockquote
   is_html_native: true

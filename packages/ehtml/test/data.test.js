@@ -11,7 +11,7 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { VOCABULARY, VOCABULARY_ERRORS } from '../src/data.js';
+import { VOCABULARY, VOCABULARY_ERRORS, TRAITS } from '../src/data.js';
 
 let pass = 0;
 let fail = 0;
@@ -581,6 +581,33 @@ check('<article> declares title_extraction: false', art?.title_extraction === fa
   const read = readEntryFile('---\r\nsemantic_role: x\r\n---\r\nThe [fig](fig.md) body.\r\n', 'probe.md');
   check('an entry\'s file is read: its data and the Markdown after it (lines ending in CR LF too)',
     read.data.semantic_role === 'x' && read.body.trim() === 'The [fig](fig.md) body.');
+}
+
+// What every tag carries, what its body is, where its body comes from (SPEC.md; traits.md): every entry's answers are
+// ones traits.md defines, and the check the build runs says so when one is not.
+{
+  const { checkTraits } = await import('../build/traits-check.js');
+  const primary = new Map(Object.entries(VOCABULARY).filter(([key, spec]) => spec._sourceFile === `${key}.md`));
+  const problems = checkTraits(primary, TRAITS);
+  check(`every entry's carries, body, reader, from, shown and series are ones traits.md defines (${primary.size} entries; problems: ${problems.join('; ') || 'none'})`, problems.length === 0);
+  // A series' id prefix is the entry's own (`id_prefix`): one statement of which prefix goes with which series.
+  const prefixWrong = [...primary].filter(([, spec]) => spec.series && TRAITS.series[spec.series].prefix !== spec.id_prefix).map(([key]) => key);
+  check(`every entry in a series has the series' id prefix as its own (differ: ${prefixWrong.join(', ') || 'none'})`, prefixWrong.length === 0);
+  // The check names each wrong answer.
+  const wrong = new Map([
+    ['p1', { carries: ['heading'], body: 'text', from: ['written'], shown: 'in-place' }],
+    ['p2', { carries: [], body: 'embedded', from: ['written'], shown: 'in-place' }],
+    ['p3', { carries: [], body: 'text', reader: 'rows', from: ['written'], shown: 'in-place' }],
+    ['p4', { carries: [], body: 'text', from: ['computed'], shown: 'in-place' }],
+    ['p5', { carries: [], body: 'none', from: ['written'], shown: 'in-place' }],
+    ['p6', { carries: ['label'], body: 'text', from: ['written'], shown: 'in-place', series: 'chart' }],
+    ['p7', { carries: 'title', body: 'text', shown: 'somewhere' }],
+  ]);
+  const said = checkTraits(wrong, TRAITS);
+  const saysOf = (key, words) => said.some((line) => line.startsWith(`elements/${key}.md: `) && line.includes(words));
+  check('the check names a value traits.md does not define, a body with no reader and a reader with no body, a value held for later, `from` on a tag with no body, an unknown series, and a missing `from`',
+    saysOf('p1', 'carries `heading`') && saysOf('p2', 'no `reader`') && saysOf('p3', 'no embedded body') && saysOf('p4', 'holds for later')
+    && saysOf('p5', 'gives `from`') && saysOf('p6', 'series `chart`') && saysOf('p7', '`carries` is not a list') && saysOf('p7', 'gives no `from`') && saysOf('p7', 'shown `somewhere`'));
 }
 
 console.log(`\n${pass}/${pass + fail} data-module tests passed`);

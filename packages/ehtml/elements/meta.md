@@ -5,6 +5,10 @@ category: structured-data-containers
 source_position: top
 occurs: once
 semantic_family: declarations-and-metadata
+carries: [title]
+body: text
+from: [written]
+shown: in-place
 html_output:
   element: title-block
   is_html_native: false

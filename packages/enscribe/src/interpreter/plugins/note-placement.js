@@ -243,13 +243,17 @@ function makeNoteListItem({ node: noteNode, entry }) {
   const refId = entry.refId; // computed once in enscribeNotePlacement; see the stamp loop there
   const placement = notePlacement(noteNode);
   const sidenote = placement === 'margin';
-  // A note that says its own place, at the end or the foot, keeps it where the document puts notes in the margin: a
-  // tag's own setting wins over its document's (note.md, "Document-level note-position"). A note that says nothing
-  // follows the document, and so does one whose word names no place, which the gate has said: it sets nothing.
-  const keepsPlace = noteNode.kwargs?.position === 'end' || noteNode.kwargs?.position === 'foot';
+  // The note's own settings, which the margin step gives the one reader (goesToMargin, lib/sidenotes.js): its place is
+  // its own `note-position`, `margin` in the margin, and `bottom` at the end or the foot (note.md, "Document-level
+  // note-position"). So the run's setting comes first, then the note's own, then its document's. A note that says
+  // nothing follows the document, and so does one whose word names no place, which the gate has said: it sets nothing.
+  const position = noteNode.kwargs?.position;
+  const ownSettings = position === 'margin' || position === 'end' || position === 'foot'
+    ? { 'note-position': position === 'margin' ? 'margin' : 'bottom' }
+    : undefined;
   return makeInternalMarker('__note-list-item', {
     id: noteId,
-    kwargs: { number, refId, sidenote, keepsPlace },
+    kwargs: { number, refId, sidenote, ownSettings },
     content: Array.isArray(noteNode.content) ? noteNode.content : [],
   });
 }

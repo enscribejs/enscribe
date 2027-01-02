@@ -293,12 +293,22 @@ questions (what a tag carries, what its body is, where its body comes from), and
   and options." (1:05 PM)
 - An aside is not an exhibit: "I think asides are different from exhibits. They don't need a title or caption, and
   probably not a label. Callouts are asides." (1:05 PM)
+  *Replaced at 4:49 PM* (reply 36-36): an aside can carry a title, a caption and a label, and none is there unless the
+  author writes it. "I was wrong about asides. Callouts have titles, as you told me. / So asides can have titles and
+  captions and labels. But probably the default is not using them." The text after its bar is its content, and its title
+  and caption are tags at the start of it: "<aside | This is the content of the aside, not it's caption or title. Those
+  would have to be put in tags>" (4:50 PM).
 - A Markdown table is embedded, and a minipage is an embedded document: "A <table> that contains markdown is only
   not-embedded by accident, since we happen to allow some kinds of markdown. I think it's reasonable to think of it
   the same way. Yes, <minipage> is recursive. But that just makes it an embedded document, right?" (1:32 PM)
 - The picture tag is renamed once, for 0.7: "Yup. We can rename <figure> for v0.7. Your recommendation." (1:37 PM).
   In 0.6, `<fig>` and `<figure>` both keep working. Ariel's lean: "I'm inclined to go with <image>. I feel like it's
   less ambiguous. And less likely for people to confuse with html <figure> or latex \fig." (1:36 PM)
+- What `<figure>` means, decided for 0.7 (4:47 PM; reply 36-36): `<figure>` is the exhibit that can hold anything
+  (today's `<frame>`), `<image>` is a picture, and `<frame>` retires; "exhibit" stays the design word for the class.
+  "I just looked up definitions of "figure" and I think i've too strongly associated it with the a visual image. But it
+  really is the right word, and people know it." and "You can have a "figure of speech" or ask an accountant for the
+  "final figure". It really means something along the lines of exhibit, and not necessary a visual object."
 - Content and setting are the two design words: "Why not just say settings vs content?" (1:02 PM; reply 36-32).
 - Five kinds of content still written as settings lose that form, with the one-release warning, as the caption did:
   a title on an exhibit, the subtitle in `<meta>`, an author's or an editor's name, an affiliation, and the text before

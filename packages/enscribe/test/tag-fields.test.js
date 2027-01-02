@@ -12,7 +12,7 @@ import { KIND_META } from '../src/interpreter/lib/frameable.js';
 import { NUMBERED_TAGNAMES } from '../src/interpreter/plugins/numbering.js';
 import { THEOREM_PREFIXES } from '../src/interpreter/handlers/theorem.js';
 import { DEFAULT_PREFIXES } from '../src/core/xref-prefixes.js';
-import { HOST_NAMES, FORMAT_WORD_HOSTS, tagSpellings } from '../src/interpreter/plugins/normalize-to-canonical.js';
+import { FORMAT_WORD_HOSTS, tagSpellings } from '../src/interpreter/plugins/normalize-to-canonical.js';
 import { ENGINE_HANDLERS } from '../src/interpreter/handlers/diagram.js';
 import { XREF_KIND } from '../src/shell/editor-codemirror.js';
 
@@ -58,15 +58,6 @@ const DIFFERENCES = [
   'XREF_KIND lacks the prefix prf (proof)',
   'XREF_KIND lacks the prefix box (box)',
   'XREF_KIND lacks the prefix code (listing)',
-  // HOST_NAMES is not the embedded tags: it is names reserved against a shorthand, all of them vocabulary keys already,
-  // so it adds nothing to the reserved names (design-traits-1.md, §2). An author sees nothing of it.
-  'HOST_NAMES holds data, which has no embedded body',
-  'HOST_NAMES lacks code-block, which has an embedded body',
-  'HOST_NAMES lacks dataset, which has an embedded body',
-  'HOST_NAMES lacks inline-code, which has an embedded body',
-  'HOST_NAMES lacks inline-math, which has an embedded body',
-  'HOST_NAMES lacks minipage, which has an embedded body',
-  'HOST_NAMES lacks svg, which has an embedded body',
   // FORMAT_WORD_HOSTS is the tags whose first word the gate checks against the words they take. A display's first word
   // is a LaTeX environment (`align`), which traits.md does not count as a format. A picture's format words and a
   // dataset's are read in the data block, not checked here: an author who writes `<dataset xls>` is not told by this
@@ -138,9 +129,7 @@ export async function run() {
   }
   for (const [prefix, word] of referenceOfPrefix) if (!(prefix in XREF_KIND)) found.push(`XREF_KIND lacks the prefix ${prefix} (${word})`);
 
-  // The embedded bodies: the hosts, the tags that take a format word, the diagram engines.
-  const embedded = keysWhere((spec) => spec.body === 'embedded');
-  found.push(...membership('HOST_NAMES', HOST_NAMES, embedded, { is: 'has an embedded body', not: 'has no embedded body' }));
+  // The embedded bodies: the tags that take a format word, the diagram engines. (HOST_NAMES is gone: host-names-gone.)
   const formatted = keysWhere((spec) => TRAITS.readers[spec.reader]?.formats);
   found.push(...membership('FORMAT_WORD_HOSTS', FORMAT_WORD_HOSTS, formatted, { is: "is read by a reader with format words", not: "is read by no reader with format words" }));
   const engines = [...TRAITS.readers.diagram.formats];

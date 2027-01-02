@@ -139,13 +139,9 @@ export function isBookDocType(docType) {
 // core-vocabulary name — host and core-vocabulary names stay first-class. The
 // reservation is enforced only for UNCONDITIONAL shorthands; conditional ones
 // are exempt (their condition is the deliberate disambiguation — the book-part
-// `<glossary>` case). HOST_NAMES are the extra names reserved against shorthand
-// shadowing beyond the vocab keys — the format-word hosts (diagram/table/library/data)
-// plus core names (fig/math/code) a shorthand must not shadow; the rest of the
-// reserved set is the generated vocabulary.
-// Exported for the test of the vocabulary's tag fields (test/tag-fields.test.js), which holds it to them.
-export const HOST_NAMES = new Set(['diagram', 'table', 'library', 'data', 'fig', 'display-math', 'code']);
-const RESERVED_NAMES = new Set([...Object.keys(VOCABULARY), ...HOST_NAMES]);
+// `<glossary>` case). The reserved names are the vocabulary's keys: every host of a format word and every core name
+// is one (a list of seven names typed beside them, HOST_NAMES, added nothing and is gone: design-traits-1.md, step 2).
+const RESERVED_NAMES = new Set(Object.keys(VOCABULARY));
 
 // Authoring-alias tagname rewrites, applied at the gate (Group A1.5 below) with #448
 // re-dispatch: an authored alias flips to its canonical eHTML name BEFORE any tagname-keyed

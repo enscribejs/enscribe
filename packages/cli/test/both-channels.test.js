@@ -65,7 +65,7 @@ export function run_tests() {
     // (3) A mistyped document type: a mark on the page, first in its text, and the run's warning once.
     {
       const { said, html } = render('type.emd');
-      assert.match(html, /<tag-error>\?\?tag: &#x3C;meta type="bok"> — unknown document type — rendered as an article; a document's type is one of article, book, book-part, website\?\?<\/tag-error>/, 'the page marks it');
+      assert.match(html, /<tag-error>\?\?tag: &#x3C;meta type="bok"> — unknown document type — rendered as an article; a document's type is one of article, book, website\?\?<\/tag-error>/, 'the page marks it');
       assert.equal(count(said, 'unknown document type'), 1, `said once: ${said}`);
       passed++;
     }

@@ -97,7 +97,7 @@ export function noteListHandler(state, node) {
  * @returns {import('hast').Element}
  */
 export function noteListItemHandler(state, node) {
-  const { number, refId, sidenote, keepsPlace } = node.kwargs;
+  const { number, refId, sidenote, ownSettings } = node.kwargs;
   const children = convertChildren(state, node, node.content);
   const parts = children.filter((child) => !(child.type === 'text' && !child.value.trim()));   // what the note holds, but the space between its parts
   const first = parts[0]?.tagName === 'p' ? parts[0].children : children;
@@ -118,7 +118,7 @@ export function noteListItemHandler(state, node) {
 
   const props = { id: node.id };
   if (sidenote) props.className = ['sidenote-fallback'];
-  // A note that says its own place (kwargs.keepsPlace): the margin step leaves it there (lib/sidenotes.js). It rides
-  // the element's data, which the page writer does not write.
-  return { type: 'element', tagName: 'li', properties: props, children, ...(keepsPlace ? { data: { keepsPlace: true } } : {}) };
+  // The note's own settings (kwargs.ownSettings, its place), which the margin step asks the one reader with
+  // (lib/sidenotes.js, goesToMargin). They ride the element's data, which the page writer does not write.
+  return { type: 'element', tagName: 'li', properties: props, children, ...(ownSettings ? { data: { ownSettings } } : {}) };
 }

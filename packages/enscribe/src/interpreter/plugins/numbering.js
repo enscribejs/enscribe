@@ -24,12 +24,13 @@
 //
 // The numbering decision for numbered elements is ONE call (readBoolKwarg, in the visitor
 // below), the one rule of every counted kind — specified in notes/specs/interpreter.md §3.7
-// (#836, ruled 2026-12-17):
-//   1. the element's own flag: +numbered / -numbered, or numbered=true / numbered=false
-//   2. the document's setting for its kind (CONFIG_KEY): true or false (the retired word
-//      `labeled` is accepted and is no setting: config discovery leaves it out of the map)
-//   3. its label: numbered iff the node carries an id when numbering runs
-// "Locally always wins": 1 beats 2 and 3 in both directions; a document's false beats a label.
+// (#836, ruled 2026-12-17), in the one order of a setting (settingAt; reply 39-126):
+//   1. the run's setting for its kind (CONFIG_KEY): the command line's `--number-figures=false`, for one build
+//   2. the element's own flag: +numbered / -numbered, or numbered=true / numbered=false
+//   3. the document's setting for its kind: true or false (the retired word `labeled` is accepted and is no
+//      setting: config discovery leaves it out of the map); in a minipage's contents, the box's first
+//   4. its label: numbered iff the node carries an id when numbering runs
+// "Locally always wins" over the document: 2 beats 3 and 4 in both directions; a document's false beats a label.
 // No kind has a default of its own, and a caption plays no part.
 //
 // The shared discover() walk checks !node.isOpaqueContent before recursing into
@@ -206,8 +207,8 @@ export function enscribeNumbering() {
     for (const [tagname, registryType] of NUMBERED_TAGNAMES) {
       visitors.set(tagname, (node) => {
         const configKey = CONFIG_KEY[registryType];
-        // The one rule (§3.7; #836): the element's own flag, then the document's setting for its
-        // kind, then its label.
+        // The one rule (§3.7; #836): the run's setting for its kind, the element's own flag, the
+        // document's setting for its kind, then its label.
         const labelled = Boolean(node.id);
         const numbered = readBoolKwarg(node, 'numbered', file, configKey, labelled);
         // An element with no number and no label is not registered: nothing could refer to it.

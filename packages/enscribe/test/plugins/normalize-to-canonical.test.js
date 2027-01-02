@@ -9,6 +9,10 @@ import { enscribeNormalizeToCanonical, gfmTableToParsedCellsTag } from '../../sr
 import { makeCellWordsReader } from '../../src/interpreter/lib/parse-inline.js';
 import { readMarkdownCells } from '../../src/interpreter/lib/markdown-cells.js';
 import { buildEnscribePipeline, liftToCanonicalMdast } from '../../src/interpreter/index.js';
+import { buildReadingPipeline } from '../../src/interpreter/index.js';
+import { innerReader } from '../../src/interpreter/lib/tag-words.js';
+import { ENSCRIBE_DOC_TYPE } from '../../src/core/file-data-keys.js';
+import { VFile } from 'vfile';
 // Alias kept locally so the existing test bodies (which use the prior
 // function name) need fewer edits. The exported `enscribeNormalizeMarkdown`
 // is itself a backward-compat alias for `enscribeNormalizeToCanonical`.
@@ -100,6 +104,43 @@ export function run() {
     assert.equal(stripPos(figureTree), stripPos(figTree),
       '#448: <figure caption> and <fig caption> lift to the same archival tree (caption as child, not kwarg)');
     console.log('PASS: normalize-to-canonical: #448 alias rewrite re-dispatches to the frameable caption lift');
+  }
+
+  // ── The kind of document is the run's, read from its file (cause 11 of review 4; design-kind-in-the-run-1.md) ──
+  // A book-part shorthand becomes a part only in a book (Group A1.7), and the gate reads the kind of document once,
+  // from the run's file, into the run it hands its rules: nothing held for the whole module decides it. So a second run
+  // of the gate, inside the first, for an article, leaves the book a book: the gate asks its inner reader to read a
+  // fence's first line, and this reader runs a second gate first. Before, a flag held for the whole module was set back
+  // to "not a book" by the second run, and the book's later <glossary> stayed a glossary, with no word.
+  {
+    const reading = buildReadingPipeline();
+    const read = (src) => reading.runSync(reading.parse(src), new VFile({ value: src }));
+    const gateOf = (processor) => unified().use(enscribeNormalizeToCanonical, { processor, readCellWords: makeCellWordsReader() });
+    const inner = innerReader();
+    let nested = 0;
+    const nesting = {
+      parse(text) {
+        nested += 1;
+        gateOf(inner).runSync(read('An article.\n'), new VFile({ data: { [ENSCRIBE_DOC_TYPE]: 'article' } }));
+        return inner.parse(text);
+      },
+    };
+    const tagsOf = (tree) => {
+      const out = [];
+      (function walk(n) {
+        if (n?.type === 'enscribeTag') out.push(n.tagname === 'book-part' ? `book-part:${n.kwargs?.type}` : n.tagname);
+        for (const k of ['children', 'content']) if (Array.isArray(n?.[k])) n[k].forEach(walk);
+      })(tree);
+      return out;
+    };
+    const src = '<chapter | One>\n\n```js {.shown}\nlet x = 1;\n```\n\n<glossary | Terms>\n\nWords.\n';
+    const book = () => new VFile({ data: { [ENSCRIBE_DOC_TYPE]: 'book' } });
+    const alone = tagsOf(gateOf(inner).runSync(read(src), book()));
+    assert.deepEqual(alone, ['book-part:chapter', 'code-block', 'book-part:glossary'], `the book, read by one gate: ${JSON.stringify(alone)}`);
+    const twice = tagsOf(gateOf(nesting).runSync(read(src), book()));
+    assert.equal(nested, 1, 'the gate asked its inner reader once, and a second gate ran inside the first');
+    assert.deepEqual(twice, alone, `a second gate inside the first leaves the book a book: ${JSON.stringify(twice)}`);
+    console.log('PASS: normalize-to-canonical: the kind of document is the run\'s; a second run of the gate inside the first leaves a book a book');
   }
 
   // ── Core normalization ────────────────────────────────────────────────────

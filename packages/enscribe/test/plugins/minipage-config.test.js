@@ -130,6 +130,12 @@ Words after.
     const doc = '<minipage #mp:h +number-figures |\n<fig #fig:in src="b.png" | Inside.>\n>\n\nWords after.\n';
     const { html } = render(doc, { settings: { 'number-figures': false } });
     assert.equal(figureLabel(html, 'mp-h-fig:in'), null, "the run's setting wins over the box's, as over every file");
+    // A figure's own flag in the box comes after the run's setting too (master-document.md, "One order, the command
+    // line first"; reply 39-126).
+    const own = render('<minipage #mp:j +number-figures |\n<fig #fig:own src="b.png" +numbered | Inside.>\n>\n\nWords after.\n', { settings: { 'number-figures': false } });
+    assert.equal(figureLabel(own.html, 'mp-j-fig:own'), null, "the run's setting wins over a figure's own +numbered in the box");
+    assert.ok(figureLabel(render('<minipage #mp:k -number-figures |\n<fig #fig:own src="b.png" +numbered | Inside.>\n>\n\nWords after.\n').html, 'mp-k-fig:own'),
+      "with no run setting, a figure's own +numbered wins over the box's");
     const site = render('<minipage #mp:i |\n<# A heading #>\n\nWords.\n>\n\nWords after.\n', {}, { [ENSCRIBE_SITE_SETTINGS]: new Map([['number-sections', true]]) });
     assert.deepEqual(sectionNumbers(box(site.html, 'mp:i')), ['1'], "on a website's page, the website's setting reaches the box");
     console.log("PASS: minipage settings — the run's settings win over the box's; a website's reach the box");

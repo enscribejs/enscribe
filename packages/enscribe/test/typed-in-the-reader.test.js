@@ -124,13 +124,12 @@ export async function run() {
     console.log('PASS: a closing tag pairs with the opener shown as typed in its own holder, before it, and says nothing of its own');
   }
 
-  // ── an <article> in a box: shown as typed; its sentence is lost with the box's own run, as every sentence the reader says
-  //    in a box is (#958, its line for a box: a <config> or a <caption> there is not said either) ──
+  // ── an <article> in a box: shown as typed, and said: a box's messages are the document's (#568, #583; reply 36-30) ──
   {
     const { html, messages } = render(lines('<meta article>', '<title | Tea>', '</meta>', '', '<minipage>', '<article | Leaves>', '</minipage>', ''));
     assert.ok(html.includes('&#x3C;article | Leaves>'), `shown as typed in the box: ${html}`);
-    assert.deepEqual(sayingOf(messages, /article/), [], `not said yet (#958): ${messages}`);
-    console.log('PASS: an <article> in a box is shown as typed (its sentence waits for #958)');
+    assert.deepEqual(sayingOf(messages, /article/), ['article — not read; shown as typed. Write <meta article> instead.'], `said once: ${messages}`);
+    console.log('PASS: an <article> in a box is shown as typed, and said once');
   }
 
   // ── a <book-part> other than an appendix in an article: the article is made as any article, and the part is said where

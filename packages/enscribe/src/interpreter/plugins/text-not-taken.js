@@ -10,17 +10,18 @@ import { holdsTypedText } from '../../core/as-typed.js';
 import { READER_PLACES } from '../lib/content-model.js';
 
 /**
+ * The root's children only, not the tree: such a tag stands only at the top of a file (`source_position: top`), where the
+ * reader leaves it, and the assembled tree of a book is flat, a chapter's file among the root's children; a minipage's
+ * text is a run of its own. So no shared walker runs (pipeline-contract.md, "The walk budget").
  * @returns {(tree: import('mdast').Root) => void}
  */
 export function enscribeTextNotTaken() {
-  return (tree) => { placeAfter(tree.children); };
-}
-
-function placeAfter(nodes) {
-  if (!Array.isArray(nodes)) return;
-  for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i];
-    if (isEnscribeTag(node) && Array.isArray(node.content) && READER_PLACES.takesOnly(READER_PLACES.entry(node.tagname) ?? node.tagname)) {
+  return (tree) => {
+    const nodes = tree.children ?? [];
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      if (!isEnscribeTag(node) || !Array.isArray(node.content)) continue;
+      if (!READER_PLACES.takesOnly(READER_PLACES.entry(node.tagname) ?? node.tagname)) continue;
       // A tag whose text was one paragraph holds that paragraph's text: the reading of a tag's words unwrapped it
       // (recursive-content.js, applyContentModel), and it is a paragraph again where it stands.
       const blocks = node.paragraphUnwrapped ? [paragraphOf(node.content)] : node.content;
@@ -30,11 +31,8 @@ function placeAfter(nodes) {
       delete node.paragraphUnwrapped;
       nodes.splice(i + 1, 0, ...typed);
       i += typed.length;
-      continue;
     }
-    placeAfter(node?.children);
-    if (isEnscribeTag(node) && Array.isArray(node.content)) placeAfter(node.content);
-  }
+  };
 }
 
 /** A paragraph of a line's content, where its first part begins to where its last ends. */

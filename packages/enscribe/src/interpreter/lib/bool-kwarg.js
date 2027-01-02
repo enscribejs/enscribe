@@ -5,13 +5,16 @@
 // lists, a shorthand's host's included (reply 144 to session 29), so a flag is read there alone: every tag that reaches
 // here after the gate lists the flag it is read for.
 //
-// Priority: the tag's flag > the nearest file's setting (settingAt) > default.
+// Priority, the one order of a setting (settingAt; master-document.md, "One order, the command line first"): the run's
+// setting > the tag's flag > the nearest file's setting > default. A flag with no setting behind it: the tag's flag >
+// default.
 
 import { readSettingBool } from './config-helpers.js';
 
 /**
- * Read a flag of a node, falling back to the setting of the nearest file that sets it, where the node stands
- * (settingAt; master-document.md, §<config>), then a hardcoded default.
+ * Read a flag of a node where it has a setting behind it, as the tag's own value of that setting: the one reader asks the
+ * run's setting first, then the flag, then the setting of the nearest file that sets it (settingAt), then a hardcoded
+ * default. A flag with no setting behind it is the tag's, else the default.
  *
  * @param {object} node       - enscribeTag node, after the gate
  * @param {string} key        - the flag's name (e.g. 'numbered')
@@ -22,10 +25,9 @@ import { readSettingBool } from './config-helpers.js';
  * @returns {boolean}
  */
 export function readBoolKwarg(node, key, file, configKey, defaultValue = true) {
-  // 1. The flag, in any form.
-  if (node.booleans?.[key] !== undefined) {
-    return node.booleans[key];
-  }
-  // 2. The setting where the node stands (readSettingBool), then 3. the hardcoded default.
-  return file && configKey ? readSettingBool(file, configKey, node, defaultValue) : defaultValue;
+  // The flag, in any form.
+  const flag = node.booleans?.[key];
+  if (!file || !configKey) return flag ?? defaultValue;
+  // The flag is the tag's own value of the setting, which the one reader asks after the run's.
+  return readSettingBool(file, configKey, flag === undefined ? null : { [configKey]: flag }, defaultValue);
 }

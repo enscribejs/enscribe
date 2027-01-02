@@ -71,6 +71,21 @@ export async function run() {
     console.log('PASS: #836 — the element\'s flag, then the document\'s setting (its off beats a label), then the label');
   }
 
+  // ── The command line comes before the element's flag (master-document.md, "One order, the command line first"; reply
+  //    39-126): for one build, the run's setting for a kind decides for every element of it ──────────────────────────
+  {
+    const built = (settings, body) => String(buildEnscribePipeline({ ...OPTIONS, settings }).processSync(META + body));
+    const off = built({ 'number-figures': false }, KINDS.fig('+numbered') + '\n\n' + KINDS.fig('#fig:a'));
+    assert.deepStrictEqual(numbers(off), [], 'the run\'s off wins over +numbered and over a label');
+    const on = built({ 'number-figures': true }, KINDS.fig('-numbered') + '\n\n' + KINDS.fig(''));
+    assert.deepStrictEqual(numbers(on), ['Figure 1.', 'Figure 2.'], 'the run\'s on wins over -numbered');
+    const overDocument = built({ 'number-figures': false }, '<config +number-figures />\n\n' + KINDS.fig('+numbered'));
+    assert.deepStrictEqual(numbers(overDocument), [], 'and over the document\'s setting');
+    const other = built({ 'number-tables': false }, KINDS.fig('+numbered'));
+    assert.deepStrictEqual(numbers(other), ['Figure 1.'], 'a run setting for another kind leaves the element\'s flag to decide');
+    console.log('PASS: the command line\'s setting for a kind comes before the element\'s own flag');
+  }
+
   // ── `labeled` is accepted and means what no setting means; an invalid value is warned, and is no setting ──
   // (#529): the label decides, as the warning says.
   {

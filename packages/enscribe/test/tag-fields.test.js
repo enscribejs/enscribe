@@ -13,7 +13,7 @@ import { NUMBERED_TAGNAMES } from '../src/interpreter/plugins/numbering.js';
 import { THEOREM_PREFIXES } from '../src/interpreter/handlers/theorem.js';
 import { DEFAULT_PREFIXES } from '../src/core/xref-prefixes.js';
 import { FORMAT_WORD_HOSTS, tagSpellings } from '../src/interpreter/plugins/normalize-to-canonical.js';
-import { ENGINE_HANDLERS } from '../src/interpreter/handlers/diagram.js';
+import { DSL_REGISTRATIONS } from '../src/core/dsl-registrations.js';
 import { XREF_KIND } from '../src/shell/editor-codemirror.js';
 
 // Every difference the lists hold against the fields, in the words the test makes. Each is a finding of
@@ -132,9 +132,13 @@ export async function run() {
   // The embedded bodies: the tags that take a format word, the diagram engines. (HOST_NAMES is gone: host-names-gone.)
   const formatted = keysWhere((spec) => TRAITS.readers[spec.reader]?.formats);
   found.push(...membership('FORMAT_WORD_HOSTS', FORMAT_WORD_HOSTS, formatted, { is: "is read by a reader with format words", not: "is read by no reader with format words" }));
-  const engines = [...TRAITS.readers.diagram.formats];
-  for (const name of Object.keys(ENGINE_HANDLERS)) if (!engines.includes(name)) found.push(`ENGINE_HANDLERS holds ${name}, which the diagram reader does not name`);
-  for (const name of engines) if (!(name in ENGINE_HANDLERS)) found.push(`ENGINE_HANDLERS lacks ${name}, which the diagram reader names`);
+  // ENGINE_HANDLERS reads the diagram reader's formats (engines-from-reader). The engines' registrations and the
+  // diagram's own words name the same engines.
+  const engines = [...TRAITS.readers.diagram.formats].sort();
+  const registered = DSL_REGISTRATIONS.filter(({ host }) => host === 'diagram').map(({ name }) => name).sort();
+  if (JSON.stringify(registered) !== JSON.stringify(engines)) found.push(`DSL_REGISTRATIONS registers ${registered.join(', ')}, the diagram reader names ${engines.join(', ')}`);
+  const words = [...(ENTRIES.get('diagram').enscribe_attributes?.positional ?? []).flatMap((p) => p.values ?? [])].sort();
+  if (JSON.stringify(words) !== JSON.stringify(engines)) found.push(`the diagram's words are ${words.join(', ')}, the diagram reader names ${engines.join(', ')}`);
 
   if (process.env.TAG_FIELDS_PRINT === '1') for (const line of found) console.log(`  ${line}`);
   const sorted = (list) => [...list].sort();
